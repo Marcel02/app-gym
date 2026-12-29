@@ -1,6 +1,6 @@
 import { CUERPO } from '../datos/cuerpo.js';
-import { el, plural, abrirPanel, cerrarPanel } from './util.js';
-import { buscarEjercicio } from './ejercicios.js';
+import { el, icono, ICONOS, abrirPanel, cerrarPanel } from './util.js';
+import { contarSeries, leerMetas, guardarMetas, GRANDES, MUSCULOS_META } from './musculos.js';
 import { bonito } from './regla.js';
 
 // ---------- Mapa muscular de los últimos 7 días ----------
@@ -11,42 +11,35 @@ const ESCALAS = {
   Bosque: ['#c4c4c4', '#bfe3c0', '#74c07c', '#2b8a42', '#0d4a20'],
   Grises: ['#d2d2d2', '#a8a8a8', '#7a7a7a', '#474747', '#111111'],
 };
-const TRAMOS = ['0', '1–4', '5–9', '10–14', '15+'];
-const nivel = n => n <= 0 ? 0 : n < 5 ? 1 : n < 10 ? 2 : n < 15 ? 3 : 4;
-const GRANDES = ['Pecho', 'Espalda', 'Hombro', 'Bíceps', 'Tríceps', 'Cuádriceps', 'Femoral', 'Glúteo', 'Gemelo', 'Abdomen'];
+const TRAMOS = ['Nada', 'Poco', 'A medias', 'Casi', 'Meta'];
+// El color dice cuánto llevas de la meta de ese músculo
+const nivel = (n, meta) => n <= 0 ? 0 : n >= meta ? 4 : n < meta / 3 ? 1 : n < meta * 2 / 3 ? 2 : 3;
 let escala = 'Fuego'; try { if (ESCALAS[localStorage.getItem('escala')]) escala = localStorage.getItem('escala'); } catch {}
 
+let cortes = 0;
 const NS = 'http://www.w3.org/2000/svg';
 const s = (t, a) => { const e = document.createElementNS(NS, t); for (const k in a) e.setAttribute(k, a[k]); return e; };
 
-// Series de la última semana: el músculo principal cuenta 1 y los que ayudan, media
-function contar(entrenos) {
-  const m = new Map(), ultima = new Map(), desde = Date.now() - 7 * 864e5;
-  for (const e of entrenos) for (const x of e.ejercicios || []) {
-    const ej = buscarEjercicio(x.id), n = (Array.isArray(x.series) ? x.series : []).filter(s => s.tipo !== 'C').length;
-    if (!ej || !n) continue;
-    const nombre = v => v === 'Abductor' ? 'Glúteo' : v;
-    ultima.set(nombre(ej.musculo), e.id);
-    if (e.id < desde) continue;
-    for (const [k, v] of [[ej.musculo, n], ...ej.otros.map(o => [o, n / 2])]) m.set(nombre(k), (m.get(nombre(k)) || 0) + v);
-  }
-  return { m, ultima };
-}
 const hace = t => { const n = new Date(), d = new Date(t), dias = Math.round((new Date(n.getFullYear(), n.getMonth(), n.getDate()) - new Date(d.getFullYear(), d.getMonth(), d.getDate())) / 864e5); return dias === 0 ? 'hoy' : dias === 1 ? 'ayer' : `hace ${dias} días`; };
 
 export function mapaMuscular(entrenos, repintar) {
-  const { m, ultima } = contar(entrenos), lectura = el('p', { className: 'lectura', role: 'status' }), caja = el('div', { className: 'mapa' });
+  const m = contarSeries(entrenos.filter(e => e.id >= Date.now() - 7 * 864e5)), siempre = contarSeries(entrenos), metas = leerMetas(), total = k => m.get(k)?.total || 0, lectura = el('p', { className: 'lectura', role: 'status' }), caja = el('div', { className: 'mapa' });
   ESCALAS[escala].forEach((c, i) => caja.style.setProperty(`--n${i}`, c));
-  const series = v => `${bonito(v)} ${v === 1 ? 'serie' : 'series'}`;
   const elegir = k => {
     caja.querySelectorAll('[data-m]').forEach(z => z.classList.toggle('elegida', z.dataset.m === k));
-    lectura.replaceChildren(el('b', {}, k), `${series(m.get(k) || 0)}${ultima.has(k) ? `, ${hace(ultima.get(k))}` : ''}`);
+    const c = m.get(k), u = siempre.get(k)?.ultima;
+    lectura.replaceChildren(el('b', {}, k), `${bonito(total(k))} de ${metas[k]} series${u ? `, ${hace(u)}` : ''}`,
+      el('small', {}, c ? [c.directas && `${bonito(c.directas)} directas`, c.ayuda && `${bonito(c.ayuda)} de ayuda en otros ejercicios`].filter(Boolean).join(' + ') : 'Nada esta semana'));
   };
   for (const [lado, vista, titulo] of [['frente', '50 90 624 1250', 'De frente'], ['espalda', '774 90 624 1250', 'De espaldas']]) {
     const g = s('svg', { viewBox: vista, role: 'img', 'aria-label': titulo });
-    for (const [k, d] of CUERPO[lado]) {
+    for (const [k, d, corte] of CUERPO[lado]) {
       const z = s('path', { d });
-      if (k) { z.dataset.m = k; z.style.fill = `var(--n${nivel(m.get(k) || 0)})`; }
+      if (corte) { // el hombro es un solo trazo: cada parte enseña su trozo
+        const c = s('clipPath', { id: `corte${++cortes}` }), [x, y, width, height] = corte;
+        c.append(s('rect', { x, y, width, height })); g.append(c); z.setAttribute('clip-path', `url(#corte${cortes})`);
+      }
+      if (k) { z.dataset.m = k; z.style.fill = `var(--n${nivel(total(k), metas[k])})`; }
       g.append(z);
     }
     g.onclick = ev => { // si tocas entre dos zonas, elige la más cercana
@@ -57,14 +50,24 @@ export function mapaMuscular(entrenos, repintar) {
     };
     caja.append(g);
   }
-  const orden = [...m].sort((a, b) => b[1] - a[1]), faltan = GRANDES.filter(k => !m.get(k));
+  const orden = [...m].sort((a, b) => b[1].total - a[1].total), faltan = GRANDES.filter(k => !m.get(k));
   if (orden.length) elegir(orden[0][0]); else lectura.textContent = 'Nada entrenado en los últimos 7 días.';
   return [
-    el('div', { className: 'fila' }, el('h2', {}, 'Músculos'), el('button', { className: 'suave', onclick: () => elegirEscala(repintar) }, 'Colores')),
+    el('div', { className: 'fila' }, el('h2', {}, 'Músculos'), el('div', { className: 'fila' }, el('button', { className: 'suave', onclick: () => editarMetas(repintar) }, 'Metas'), el('button', { className: 'suave', onclick: () => elegirEscala(repintar) }, 'Colores'))),
     el('p', {}, 'Series de los últimos 7 días'), lectura, caja,
     el('div', { className: 'leyenda' }, ...TRAMOS.map((t, i) => { const c = el('i', {}); c.style.background = ESCALAS[escala][i]; return el('span', {}, c, t); })),
     el('p', { className: 'faltan' }, faltan.length ? `Sin entrenar: ${faltan.join(', ').toLowerCase()}` : 'Has tocado todos los músculos grandes'),
   ];
+}
+function editarMetas(repintar) {
+  const metas = leerMetas();
+  abrirPanel(el('h2', {}, 'Metas por músculo'), el('p', {}, 'Series por semana que quieres hacer. Cuentan 1 las directas y media las de ayuda.'),
+    el('div', { className: 'metas' }, ...MUSCULOS_META.map(k => {
+      const n = el('b', {}, String(metas[k])), poner = d => { metas[k] = Math.min(40, Math.max(1, metas[k] + d)); n.textContent = metas[k]; guardarMetas(metas); };
+      const b = (i, d, t) => el('button', { className: 'mini', 'aria-label': `${t} meta de ${k}`, onclick: () => poner(d) }, icono(ICONOS[i]));
+      return el('div', { className: 'fila' }, el('span', {}, k), b('menos', -1, 'Bajar'), n, b('mas', 1, 'Subir'));
+    })));
+  document.getElementById('panel').addEventListener('close', repintar, { once: true });
 }
 function elegirEscala(repintar) {
   abrirPanel(el('h2', {}, 'Colores del mapa'), el('div', { className: 'escalas' }, ...Object.entries(ESCALAS).map(([k, cs]) => el('button', { ariaPressed: String(k === escala), onclick: () => {

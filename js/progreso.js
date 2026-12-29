@@ -2,6 +2,7 @@ import { $, el, plural } from './util.js';
 import { buscarEjercicio } from './ejercicios.js';
 import { bonito } from './regla.js';
 import { mapaMuscular } from './mapa.js';
+import { contarSeries } from './musculos.js';
 import { linea, columnas, filas, fechaCorta } from './graficas.js';
 
 const DIA = 864e5, PERIODOS = [['1 mes', 30], ['3 meses', 91], ['6 meses', 182], ['1 año', 365], ['Todo', 0]];
@@ -86,9 +87,9 @@ export function pintarProgreso(lista = entrenos) {
     ejercicio.id = 'progreso-por-ejercicio';
   }
 
-  const porMusculo = new Map();
-  for (const x of aqui.flatMap(e => e.ejercicios || [])) { const m = buscarEjercicio(x.id)?.musculo, c = series(x).length; if (m && c) porMusculo.set(m, (porMusculo.get(m) || 0) + c); }
-  const musculos = [...porMusculo].sort((a, b) => b[1] - a[1]);
+  // Media por semana, contada igual que en el mapa
+  const semanas = Math.max(1, (ahora - Math.max(desde, entrenos[0].id)) / (7 * DIA));
+  const musculos = [...contarSeries(aqui)].map(([k, c]) => [k, Math.round(c.total / semanas * 10) / 10]).filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1]);
 
   // Mejor serie de siempre en cada ejercicio con peso
   const records = ids.map(id => {
@@ -102,7 +103,7 @@ export function pintarProgreso(lista = entrenos) {
       antes.length > 0 && el('p', {}, `A la derecha, la diferencia con ${{ 30: 'el mes anterior', 91: 'los 3 meses anteriores', 182: 'los 6 meses anteriores', 365: 'el año anterior' }[dias]}.`)),
     bloque(...porTiempo(aqui, entrenos[0].id)),
     ejercicio || '',
-    musculos.length ? bloque('Series por músculo', filas(musculos)) : '',
+    musculos.length ? bloque('Series por semana', el('p', {}, 'Media de cada músculo en este periodo'), filas(musculos)) : '',
     records.length ? bloque('Tus récords', el('table', {}, el('thead', {}, el('tr', {}, el('th', {}, 'Ejercicio'), el('th', {}, 'Mejor serie'), el('th', {}, 'Día'))),
       el('tbody', {}, ...records.map(r => el('tr', {}, el('td', {}, el('button', { onclick: () => { elegido = r.id; metrica = 0; pintarProgreso(); $('progreso-por-ejercicio').scrollIntoView({ behavior: 'smooth' }); } }, nombre(r.id))),
         el('td', {}, `${bonito(r.peso)} kg × ${bonito(r.reps || 0)}`), el('td', {}, fechaCorta(r.t))))))) : '');

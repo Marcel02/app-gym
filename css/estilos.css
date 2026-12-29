@@ -306,6 +306,12 @@ body:has(#panel[open]) :is(#menu,.pantalla>.hoja,#entreno>.hoja,#descanso){visib
 .leyenda span{display:grid;gap:4px}
 .leyenda i{height:8px;border-radius:4px}
 .faltan{margin-top:16px}
+.mapa+.leyenda span{white-space:nowrap}
+.lectura small{display:block;min-height:16px;margin-top:4px}
+.metas{margin-top:16px}
+.metas .fila{height:56px;border-top:1px solid var(--raya);gap:8px}
+.metas span{flex:1}
+.metas b{width:32px;text-align:center}
 .escalas{display:grid;gap:8px;margin-top:16px}
 .escalas button{display:flex;align-items:center;justify-content:space-between;gap:16px;height:56px;padding:0 16px;border-radius:16px;background:var(--suave)}
 .escalas [aria-pressed=true]{box-shadow:inset 0 0 0 2px var(--tinta)}
@@ -338,7 +344,7 @@ body:has(#panel[open]) :is(#menu,.pantalla>.hoja,#entreno>.hoja,#descanso){visib
 .columnas small{display:flex;justify-content:center;height:24px;white-space:nowrap;line-height:24px}
 .columnas button:last-child small{justify-content:flex-end}.columnas button:first-child small{justify-content:flex-start}
 .filas{margin-top:8px}
-.filas>div{display:grid;grid-template-columns:96px 1fr 32px;align-items:center;gap:8px;height:48px}
+.filas>div{display:grid;grid-template-columns:128px 1fr 40px;align-items:center;gap:8px;height:48px}
 .filas i{display:block;height:16px;border-radius:0 4px 4px 0;background:var(--tinta)}
 .filas b{text-align:right;font-weight:500}
 table{width:100%;margin-top:8px;border-collapse:collapse}
