@@ -3,7 +3,15 @@ import { $, el, plural, abrirPanel, cerrarPanel } from './util.js';
 
 // Copia de seguridad: un archivo con todos tus entrenos, rutinas, medidas y ejercicios propios
 const ALMACENES = ['entrenos', 'rutinas', 'propios', 'medidas'];
-let alImportar = async () => {};
+let alImportar = async () => {}, alCopiar = () => {};
+export const cuandoCopie = f => { alCopiar = f; };
+const anotar = () => { try { localStorage.setItem('ultima-copia', Date.now()); } catch {} alCopiar(); };
+// Días desde la última copia (o desde tu primer entreno si nunca has hecho una), solo si hay entrenos sin copiar
+export function diasSinCopia(entrenos) {
+  let t = 0; try { t = Number(localStorage.getItem('ultima-copia')) || 0; } catch {}
+  if (!entrenos.length || (t && entrenos.at(-1).id < t)) return 0;
+  return Math.floor((Date.now() - (t || entrenos[0].id)) / 864e5);
+}
 export const cuandoImporte = f => { alImportar = f; };
 
 async function crearArchivo() {
@@ -35,13 +43,13 @@ $('copia').onclick = async () => {
     el('p', {}, 'Tus entrenos y medidas solo están en este dispositivo. Guarda una copia de vez en cuando en Archivos o iCloud.'),
     el('button', { className: 'principal ancha', onclick: async () => {
       if (navigator.canShare?.({ files: [archivo] }) && matchMedia('(pointer: coarse)').matches) {
-        try { await navigator.share({ files: [archivo] }); aviso.textContent = 'Copia guardada.'; } catch (e) { if (e.name !== 'AbortError') aviso.textContent = 'No se ha podido guardar la copia.'; }
+        try { await navigator.share({ files: [archivo] }); aviso.textContent = 'Copia guardada.'; anotar(); } catch (e) { if (e.name !== 'AbortError') aviso.textContent = 'No se ha podido guardar la copia.'; }
         return;
       }
       const u = URL.createObjectURL(archivo);
       el('a', { href: u, download: archivo.name }).click();
       setTimeout(() => URL.revokeObjectURL(u), 5000);
-      aviso.textContent = 'Copia descargada.';
+      aviso.textContent = 'Copia descargada.'; anotar();
     } }, 'Guardar copia'),
     el('button', { className: 'suave', onclick: () => elegir.click() }, 'Recuperar una copia'), elegir, aviso);
 };

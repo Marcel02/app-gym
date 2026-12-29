@@ -30,6 +30,7 @@
     </header>
     <div class="hoja">
       <div id="aviso-navegador" hidden><p>Estás en el navegador. Lo que apuntes aquí no saldrá en la app del icono.</p><button id="aviso-cerrar">Entendido</button></div>
+      <button class="dato" id="dato-copia" hidden><svg viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg><span>Guarda una copia</span><b></b></button>
       <button class="dato" id="dato-toca"><svg viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/></svg><span>Te toca</span><b></b></button>
       <button class="dato prescindible" id="dato-ultimo"><svg viewBox="0 0 24 24"><path d="M12 7v5l3 2M12 3a9 9 0 100 18 9 9 0 000-18"/></svg><span>Último entreno</span><b></b></button>
       <button class="dato prescindible" id="dato-kilos"><svg viewBox="0 0 24 24"><path d="M2 12h20M5 8v8M8 5v14M16 5v14M19 8v8"/></svg><span>Kilos esta semana</span><b></b></button>
@@ -109,10 +110,15 @@
     <div class="fila extremos"><p id="entreno-cuenta"></p><p><time id="crono">00:00</time></p></div>
   </div>
   <div class="hoja" id="entreno-hoja">
+  <div id="entreno-datos" hidden>
+    <div class="filtros"><label>Día<input type="date" id="editar-dia"></label><label>Duración (min)<input id="editar-minutos" inputmode="numeric" type="number" min="0" max="600" placeholder="–"></label></div>
+    <p id="editar-error" class="error" role="alert"></p>
+  </div>
   <div id="entreno-vacio" class="vacio"><h2>Entreno en blanco</h2><p>Añade el primer ejercicio y empieza.</p></div>
   <div id="entreno-lista"></div>
   <button id="entreno-anadir" class="crear ancho"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Añadir ejercicio</button>
   <button id="descartar" class="suave">Descartar entreno</button>
+  <button id="salir-edicion" class="suave" hidden>Salir sin guardar</button>
   </div>
   <div id="descanso" hidden>
     <i id="descanso-barra"></i>

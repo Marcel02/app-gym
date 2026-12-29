@@ -1,4 +1,4 @@
-import { guardar } from './datos.js';
+import { guardar, borrar } from './datos.js';
 import { $, el, icono, ICONOS, plural, confirmar, abrirPanel, cerrarPanel } from './util.js';
 import { buscarEjercicio, abrirFicha, foto } from './ejercicios.js';
 import { elegirEjercicios } from './rutinas.js';
@@ -16,7 +16,7 @@ export const nombreSegunHora = d => 'Entreno de ' + (d.getHours() < 5 || d.getHo
 const duracion = s => s < 60 ? 'menos de 1 min' : s < 3600 ? `${Math.floor(s / 60)} min` : `${Math.floor(s / 3600)} h ${Math.floor(s % 3600 / 60)} min`;
 const recordar = (k, v) => { try { v === null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch {} };
 const recuerdo = k => { try { return localStorage.getItem(k); } catch { return null; } };
-const salvar = () => recordar('marcha', JSON.stringify(marcha)); // si se cierra la app, el entreno sigue
+const salvar = () => marcha.edita || recordar('marcha', JSON.stringify(marcha)); // si se cierra la app, el entreno sigue
 const dos = n => String(n).padStart(2, '0');
 const minutos = s => `${Math.floor(s / 60)}:${dos(s % 60)}`;
 const centro = b => { const r = b.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; };
@@ -43,7 +43,7 @@ function ultimaVez(id, i, x) {
   return buscarUltima(id, i, false);
 }
 function buscarUltima(id, i, calienta) {
-  for (const e of [...historial()].reverse()) {
+  for (const e of historial().filter(e => !marcha || e.id < marcha.inicio).reverse()) {
     const s = (e.ejercicios || []).filter(x => x.id === id).flatMap(seriesDe).filter(s => (s.tipo === 'C') === calienta);
     if (s.length) return s[Math.min(i, s.length - 1)];
   }
@@ -61,13 +61,14 @@ export function ultimoRecord(lista) { // el récord de peso más reciente
 }
 
 // ---------- Resumen de un entreno guardado ----------
-export function tarjeta(e, alBorrar, records = []) {
+export function tarjeta(e, alBorrar, records = [], alCorregir) {
   const hechos = (e.ejercicios || []).filter(x => seriesDe(x).length);
   const todas = hechos.flatMap(seriesDe), kilos = todas.reduce((t, s) => s.tipo === 'C' ? t : t + (s.peso || 0) * (s.reps || 0), 0);
   const dato = (v, t) => el('div', {}, el('b', {}, v), el('small', {}, t));
   return el('div', { className: 'sesion' },
     el('div', { className: 'fila' }, el('div', {}, el('b', {}, e.nombre || nombreSegunHora(new Date(e.id))), duracion(e.segundos)),
       alBorrar && confirmar(el('button', {}, 'Borrar'), '¿Seguro? Borrar', alBorrar)),
+    alCorregir && el('button', { onclick: ev => alCorregir(ev.currentTarget) }, 'Corregir'),
     todas.length > 0 && el('div', { className: 'cifras' }, dato(String(todas.length), todas.length === 1 ? 'serie' : 'series'), kilos > 0 && dato(`${bonito(Math.round(kilos))} kg`, 'en total'),
       records.length > 0 && dato(String(records.length), records.length === 1 ? 'récord' : 'récords')),
     ...hechos.map(x => { const ej = buscarEjercicio(x.id);
@@ -83,6 +84,12 @@ function pintar() {
 }
 function contar() {
   const s = marcha.ejercicios.flatMap(x => x.series), h = s.filter(listo).length;
+  if (marcha.edita) {
+    $('entreno-faltan').textContent = h; $('entreno-unidad').textContent = h === 1 ? 'serie' : 'series';
+    $('entreno-cuenta').textContent = marcha.edita === 'nuevo' ? 'Entreno de otro día' : 'Corrigiendo';
+    $('entreno-barra').style.transform = `scaleX(${s.length ? h / s.length : 0})`;
+    return;
+  }
   $('entreno-faltan').textContent = s.length - h; $('entreno-unidad').textContent = s.length - h === 1 ? 'serie' : 'series';
   $('entreno-cuenta').textContent = s.length ? `${h} de ${s.length} hechas` : 'Sin ejercicios todavía';
   $('entreno-barra').style.transform = `scaleX(${s.length ? h / s.length : 0})`;
@@ -119,7 +126,7 @@ function tarjetaEjercicio(x) {
 function hacer(x, s, repintar) {
   s.hecha = true; marcha.ultima = Date.now();
   repintar();
-  empezarDescanso(descansoDe(x.id));
+  if (!marcha.edita) empezarDescanso(descansoDe(x.id));
 }
 function quitar(x, nombre) {
   abrirPanel(el('h2', {}, `¿Quitar ${nombre}?`), el('p', {}, 'Se borran también las series que hayas apuntado hoy en este ejercicio.'),
@@ -208,14 +215,14 @@ $('descanso-saltar').onclick = () => { marcha.descanso = null; salvar(); latido(
 
 // ---------- Cronómetro y pantalla encendida ----------
 function latido() {
-  if (!marcha) return;
+  if (!marcha || marcha.edita) return;
   const s = Math.max(0, Math.floor((Date.now() - marcha.inicio) / 1000));
   $('crono').textContent = s < 3600 ? `${dos(Math.floor(s / 60))}:${dos(s % 60)}` : `${Math.floor(s / 3600)}:${dos(Math.floor(s % 3600 / 60))}:${dos(s % 60)}`;
   latidoDescanso();
 }
 let despierta;
 async function mantenerPantalla() {
-  try { if (marcha && !document.hidden) { const w = await navigator.wakeLock.request('screen'); if (marcha) despierta = w; else w.release(); } } catch {}
+  try { if (marcha && !marcha.edita && !document.hidden) { const w = await navigator.wakeLock.request('screen'); if (marcha) despierta = w; else w.release(); } } catch {}
 }
 document.addEventListener('visibilitychange', () => { mantenerPantalla(); latido(); });
 
@@ -223,7 +230,10 @@ document.addEventListener('visibilitychange', () => { mantenerPantalla(); latido
 function ponerEnMarcha(m) {
   marcha = m;
   $('entreno-nombre').value = m.nombre;
-  $('terminar').textContent = 'Terminar';
+  $('terminar').textContent = m.edita ? 'Guardar' : 'Terminar';
+  $('entreno-datos').hidden = $('salir-edicion').hidden = !m.edita;
+  $('descartar').hidden = !!m.edita;
+  if (m.edita) $('descanso').hidden = true;
   pintar(); latido();
   reloj = setInterval(latido, 500);
   $('menu').inert = $('pantallas').inert = true;
@@ -239,6 +249,46 @@ export function empezar(rutina, boton) {
   circulo($('entreno'), ...sitio, true).then(() => { $('entreno-hoja').scrollTop = 0; });
 }
 export const enMarcha = () => !!marcha;
+
+// ---------- Corregir un entreno guardado o apuntar uno de otro día ----------
+let alSalir = () => {};
+function abrirEdicion(m, boton, volver) {
+  if (marcha) return;
+  const sitio = centro(boton), hoy = clave(new Date());
+  alSalir = volver;
+  if ($('panel').open) cerrarPanel();
+  $('editar-dia').max = hoy; $('editar-dia').value = m.dia;
+  $('editar-minutos').value = m.segundos ? Math.round(m.segundos / 60) : '';
+  ponerEnMarcha(m);
+  verDia();
+  circulo($('entreno'), ...sitio, true).then(() => { $('entreno-hoja').scrollTop = 0; });
+}
+const verDia = () => { const [a, m, d] = $('editar-dia').value.split('-').map(Number); $('crono').textContent = a ? new Date(a, m - 1, d).toLocaleDateString('es-ES', { weekday: 'short', day: 'numeric', month: 'short' }) : 'Elige el día'; };
+$('editar-dia').oninput = verDia;
+export function corregirEntreno(e, boton, volver) {
+  abrirEdicion({ edita: 'guardado', id: e.id, inicio: e.id, dia: e.dia, segundos: e.segundos, rutina: e.rutina, nombre: e.nombre || nombreSegunHora(new Date(e.id)),
+    ejercicios: (e.ejercicios || []).map(x => ({ id: x.id, series: seriesDe(x).map(s => ({ ...s, hecha: true })) })) }, boton, volver);
+}
+export function apuntarPasado(dia, rutina, boton, volver) {
+  const [a, m, d] = dia.split('-').map(Number);
+  abrirEdicion({ edita: 'nuevo', inicio: new Date(a, m - 1, d, 12).getTime(), dia, segundos: 0, rutina: rutina?.id, nombre: rutina?.nombre || 'Entreno', ejercicios: preparar(rutina?.ejercicios) }, boton, volver);
+}
+async function guardarEdicion() {
+  const dia = $('editar-dia').value, [a, m, d] = dia.split('-').map(Number), min = Number($('editar-minutos').value);
+  if (!dia || dia > clave(new Date())) { if ($('panel').open) cerrarPanel(); $('editar-error').textContent = 'Elige un día que no sea futuro.'; $('entreno-hoja').scrollTop = 0; return; }
+  // El identificador es la hora de inicio: si cambia el día, se conserva la hora
+  const h = new Date(marcha.inicio);
+  let id = dia === marcha.dia ? marcha.inicio : new Date(a, m - 1, d, h.getHours(), h.getMinutes(), h.getSeconds()).getTime();
+  while (historial().some(e => e.id === id && e.id !== marcha.id)) id++;
+  const e = { id, dia, nombre: marcha.nombre.trim() || 'Entreno', rutina: marcha.rutina, segundos: Math.round(marcha.segundos / 60) === min ? marcha.segundos : Math.max(0, Math.round(min * 60)) || 0,
+    ejercicios: marcha.ejercicios.map(x => ({ id: x.id, series: x.series.filter(listo).map(({ hecha, ...s }) => s) })).filter(x => x.series.length) };
+  try { await guardar('entrenos', e); if (marcha.id && marcha.id !== id) await borrar('entrenos', marcha.id); }
+  catch { if ($('panel').open) cerrarPanel(); $('editar-error').textContent = 'No se ha podido guardar. Prueba otra vez.'; return; }
+  if ($('panel').open) cerrarPanel();
+  await alGuardar(); await cerrarEntreno(); alSalir(dia);
+}
+confirmar($('salir-edicion'), 'Pulsa otra vez para salir', () => { if (!marcha) return; const { dia } = marcha; cerrarEntreno().then(() => alSalir(dia)); });
+
 export function reanudar() {
   let m; try { m = JSON.parse(recuerdo('marcha')); } catch {}
   if (!m || marcha) return;
@@ -247,15 +297,18 @@ export function reanudar() {
 }
 async function cerrarEntreno() {
   clearInterval(reloj);
-  recordar('marcha', null);
+  if (!marcha.edita) recordar('marcha', null);
+  $('editar-error').textContent = '';
   marcha = null;
   despierta?.release().catch(() => {}); despierta = null;
   $('menu').inert = $('pantallas').inert = false;
-  await circulo($('entreno'), ...centro($('empezar')), false);
+  const [x, y] = centro($('empezar'));
+  await circulo($('entreno'), x || innerWidth / 2, y || innerHeight / 2, false);
 }
 const tope = (id, lista) => Math.max(0, ...lista.flatMap(e => (e.ejercicios || []).filter(x => x.id === id).flatMap(seriesDe)).filter(s => s.tipo !== 'C').map(s => s.peso || 0));
 async function terminar() {
   if (!marcha) return;
+  if (marcha.edita) { guardarEdicion(); return; }
   const ini = new Date(marcha.inicio), ahora = Date.now();
   // Si te lo dejaste abierto, cuenta hasta la última serie
   const fin = marcha.ultima && ahora - marcha.ultima > 36e5 ? marcha.ultima : ahora;
@@ -273,7 +326,7 @@ async function terminar() {
 $('terminar').onclick = () => {
   const faltan = marcha.ejercicios.flatMap(x => x.series).filter(s => !s.hecha).length;
   if (!faltan) { terminar(); return; }
-  abrirPanel(el('h2', {}, '¿Terminar ya?'), el('p', {}, `${faltan === 1 ? 'Queda 1 serie sin marcar y no se guardará' : `Quedan ${faltan} series sin marcar y no se guardarán`}.`),
-    el('button', { className: 'principal ancha', onclick: terminar }, 'Terminar entreno'));
+  abrirPanel(el('h2', {}, marcha.edita ? '¿Guardar así?' : '¿Terminar ya?'), el('p', {}, `${faltan === 1 ? 'Queda 1 serie sin marcar y no se guardará' : `Quedan ${faltan} series sin marcar y no se guardarán`}.`),
+    el('button', { className: 'principal ancha', onclick: terminar }, marcha.edita ? 'Guardar entreno' : 'Terminar entreno'));
 };
 confirmar($('descartar'), 'Pulsa otra vez para descartar', () => { if (marcha) cerrarEntreno(); });

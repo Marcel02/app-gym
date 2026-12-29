@@ -1,10 +1,10 @@
 import { leer, borrar } from './datos.js';
-import { $, el, plural, abrirPanel, cerrarPanel } from './util.js';
+import { $, el, plural, icono, ICONOS, abrirPanel, cerrarPanel } from './util.js';
 import { montarCatalogo, abrirFicha, cargarPropios } from './ejercicios.js';
 import { rutinas, cargarRutinas, pintarRutinas, cuandoEmpiece, musculosDe } from './rutinas.js';
-import { configurarEntreno, empezar, reanudar, tarjeta, clave, kilosDe, ultimoRecord } from './entreno.js';
+import { configurarEntreno, empezar, reanudar, tarjeta, clave, kilosDe, ultimoRecord, corregirEntreno, apuntarPasado } from './entreno.js';
 import { deslizar } from './animaciones.js';
-import { cuandoImporte } from './copia.js';
+import { cuandoImporte, cuandoCopie, diasSinCopia } from './copia.js';
 import { cargarMedidas } from './cuerpo.js';
 import { pintarProgreso } from './progreso.js';
 import { vigilarVersion } from './version.js';
@@ -64,6 +64,9 @@ function pintarInicio() {
   poner('dato-ultimo', entrenos.length ? hace(entrenos.at(-1).id) : 'Ninguno todavía');
   poner('dato-kilos', `${Math.round(semana.reduce((t, e) => t + kilosDe(e), 0)).toLocaleString('es-ES', { useGrouping: 'always' })} kg`);
   poner('dato-meta', plural(meta, 'día', 'días'));
+  const sin = diasSinCopia(entrenos);
+  $('dato-copia').hidden = sin < 7;
+  poner('dato-copia', `Hace ${sin} días`);
 
   const r = ultimoRecord(entrenos);
   $('punto').hidden = actual !== 'inicio';
@@ -73,6 +76,8 @@ function pintarInicio() {
 const ir = id => document.querySelector(`#menu [data-ir=${id}]`).click();
 $('dato-toca').onclick = ev => { if (siguiente) empezar(siguiente, ev.currentTarget); else { ir('ejercicios'); $('tab-rutinas').click(); } };
 $('dato-ultimo').onclick = () => { if (entrenos.length) abrirDia(entrenos.at(-1).dia); };
+cuandoCopie(() => pintarInicio());
+$('dato-copia').onclick = () => $('copia').click();
 $('dato-kilos').onclick = $('etiqueta').onclick = () => ir('progreso');
 $('dato-meta').onclick = () => abrirPanel(el('h2', {}, 'Meta semanal'), el('p', {}, 'Los días que quieres entrenar cada semana.'), el('div', { className: 'tiempos' }, ...[1, 2, 3, 4, 5, 6].map(n => el('button', { ariaPressed: String(n === meta), onclick: () => {
   meta = n; try { localStorage.setItem('meta-semana', n); } catch {} cerrarPanel(); pintarInicio();
@@ -116,7 +121,16 @@ function abrirDia(k) {
   const [a, m, d] = k.split('-').map(Number), lista = delDia(k);
   abrirPanel(el('h2', {}, texto(new Date(a, m - 1, d), { weekday: 'long', day: 'numeric', month: 'long' })),
     el('p', {}, lista.length ? plural(lista.length, 'entreno', 'entrenos') : 'Sin entreno este día.'),
-    ...lista.map(e => tarjeta(e, async () => { await borrar('entrenos', e.id); await refrescar(); abrirDia(k); })));
+    ...lista.map(e => tarjeta(e, async () => { await borrar('entrenos', e.id); await refrescar(); abrirDia(k); }, [], b => corregirEntreno(e, b, abrirDia))),
+    k <= clave(new Date()) && el('button', { className: 'crear ancho', onclick: () => elegirPasado(k) }, icono(ICONOS.mas), lista.length ? 'Añadir otro entreno' : 'Añadir entreno'));
+}
+
+// Apuntar después un entreno que ya hiciste
+function elegirPasado(k) {
+  const abrir = r => ev => apuntarPasado(k, r, ev.currentTarget, abrirDia);
+  abrirPanel(el('h2', {}, '¿Qué hiciste?'), el('div', { className: 'opciones' },
+    ...rutinas.map(r => el('button', { onclick: abrir(r) }, el('b', {}, r.nombre), el('small', {}, musculosDe(r)))),
+    el('button', { onclick: abrir(null) }, el('b', {}, 'En blanco'), el('small', {}, 'Sin rutina'))));
 }
 
 // ---------- Ejercicios: pestañas ----------
