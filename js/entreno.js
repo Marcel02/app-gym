@@ -1,11 +1,11 @@
 import { guardar, borrar } from './datos.js';
 import { $, el, icono, ICONOS, plural, confirmar, abrirPanel, cerrarPanel } from './util.js';
-import { buscarEjercicio, abrirFicha, foto, notaDe, editarNota, cajaNota } from './ejercicios.js';
+import { buscarEjercicio, abrirFicha, foto, notaDe, editarNota, cajaNota, alternativas } from './ejercicios.js';
 import { elegirEjercicios } from './rutinas.js';
 import { crearRegla, bonito } from './regla.js';
 import { circulo, confeti } from './animaciones.js';
 
-const TIPOS = { N: 'Normal', C: 'Calentamiento', D: 'Dropset', F: 'Fallo' };
+const TIPOS = { N: 'Normal', C: 'Calentamiento', S: 'Superserie', D: 'Dropset', F: 'Fallo' };
 const DESCANSO = 90;
 let marcha = null, reloj, historial = () => [], alGuardar = async () => {};
 export const configurarEntreno = o => { historial = o.historial; alGuardar = o.alGuardar; };
@@ -117,16 +117,16 @@ function tarjetaEjercicio(x) {
   const repintar = () => { caja.replaceWith(tarjetaEjercicio(x)); contar(); salvar(); };
   const anotar = () => editarNota(x.id, () => { cerrarPanel(); pintar(); });
   let n = 0;
-  caja.append(
+  caja.append(...[
     el('div', { className: 'ejercicio' },
       el('button', { className: 'abrir', onclick: () => e && abrirFicha(e), 'aria-label': `Ver ${nombre}` }, foto(e)),
       el('span', { className: 'textos' }, el('b', {}, nombre),
         el('span', { className: 'ajustes' }, el('button', { className: 'descanso', onclick: () => elegirDescanso(x.id, repintar) }, descansoDe(x.id) ? `Descanso ${minutos(descansoDe(x.id))}` : 'Sin descanso'),
           !notaDe(x.id) && el('button', { className: 'descanso', onclick: anotar, 'aria-label': `Añadir nota a ${nombre}` }, 'Nota'))),
-      el('button', { className: 'mini', 'aria-label': `Quitar ${nombre}`, onclick: () => quitar(x, nombre) }, icono(ICONOS.quitar))),
+      el('button', { className: 'mini', 'aria-label': `Cambiar o quitar ${nombre}`, onclick: () => opciones(x, nombre) }, icono(ICONOS.mas3))),
     ...(notaDe(x.id) ? [cajaNota(x.id, anotar)] : []),
     ...x.series.flatMap((s, i) => {
-      if (s.tipo === 'N') n++;
+      if (s.tipo === 'N' || s.tipo === 'S') n++;
       const antes = !s.hecha && vacia(s) && ultimaVez(x.id, i, x), abrir = () => abrirSerie(x, i, repintar);
       return [
         el('div', { className: 'serie' + (s.hecha ? ' hecha' : '') },
@@ -140,13 +140,52 @@ function tarjetaEjercicio(x) {
         antes && el('button', { className: 'ultima', onclick: () => { for (const c of campos(e)) s[c.k] = antes[c.k] ?? null; repintar(); } }, `Última vez: ${resumir(antes, e)}`, el('b', {}, 'Poner')),
       ];
     }).filter(Boolean),
-    el('button', { className: 'crear', onclick: () => { x.series.push({ tipo: 'N' }); repintar(); } }, icono(ICONOS.mas), 'Añadir serie'));
+    x.series.some(s => s.tipo === 'S') && el('p', { className: 'union' }, siguiente(x) ? `Superserie con ${buscarEjercicio(siguiente(x).id)?.nombre || 'el siguiente'}: sin descanso entre los dos` : 'Superserie: añade otro ejercicio después de este'),
+    el('button', { className: 'crear', onclick: () => { x.series.push({ tipo: x.series.at(-1)?.tipo === 'S' ? 'S' : 'N' }); repintar(); } }, icono(ICONOS.mas), 'Añadir serie')].filter(Boolean));
   return caja;
+}
+// ---------- Superseries ----------
+// Una serie marcada como superserie no descansa: pasa al ejercicio siguiente, y al acabar ese vuelve al primero
+const siguiente = x => marcha.ejercicios[marcha.ejercicios.indexOf(x) + 1];
+const quedan = x => x?.series.some(s => !s.hecha);
+function guiar(x) {
+  setTimeout(() => {
+    const c = marcha && $('entreno-lista').children[marcha.ejercicios.indexOf(x)];
+    if (!c) return;
+    c.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    c.classList.add('ahora'); setTimeout(() => c.classList.remove('ahora'), 1600);
+  }, 120);
+}
+function primeroDeLaSuperserie(x) {
+  let i = marcha.ejercicios.indexOf(x);
+  while (i > 0 && marcha.ejercicios[i - 1].series.some(s => s.tipo === 'S')) i--;
+  return marcha.ejercicios[i];
 }
 function hacer(x, s, repintar) {
   s.hecha = true; marcha.ultima = Date.now();
   repintar();
-  if (!marcha.edita) empezarDescanso(descansoDe(x.id));
+  if (marcha.edita) return;
+  if (s.tipo === 'S' && quedan(siguiente(x))) { marcha.descanso = null; salvar(); latido(); guiar(siguiente(x)); return; }
+  empezarDescanso(descansoDe(x.id));
+  const primero = primeroDeLaSuperserie(x);
+  if (primero !== x && quedan(primero)) guiar(primero);
+}
+// ---------- Cambiar un ejercicio por otro ----------
+function opciones(x, nombre) {
+  const e = buscarEjercicio(x.id), hechos = new Set(historial().flatMap(h => (h.ejercicios || []).map(y => y.id)));
+  abrirPanel(el('p', {}, nombre), el('h2', {}, 'Cambiar por otro'), el('p', {}, 'Solo cambia en este entreno. Tu rutina sigue igual.'),
+    el('div', { className: 'lista' }, ...(e ? alternativas(e, hechos) : []).map(o => el('button', { className: 'ejercicio', onclick: () => cambiar(x, o.id) }, foto(o),
+      el('span', { className: 'textos' }, el('b', {}, o.nombre), el('small', {}, hechos.has(o.id) ? `${o.material} · Ya lo has hecho` : o.material))))),
+    el('button', { className: 'crear ancho', onclick: () => { cerrarPanel(); elegirEjercicios(ids => cambiar(x, ids[0], ids.slice(1))); } }, 'Buscar en todo el catálogo'),
+    el('button', { className: 'suave', onclick: () => quitar(x, nombre) }, 'Quitar del entreno'));
+}
+// Las series que ya hiciste se quedan en el ejercicio de antes; las que faltan pasan al nuevo
+function cambiar(x, id, mas = []) {
+  const i = marcha.ejercicios.indexOf(x), hechas = x.series.filter(listo), faltan = x.series.filter(s => !listo(s)).map(s => ({ tipo: s.tipo }));
+  const nuevos = [{ id, series: faltan.length ? faltan : [{ tipo: 'N' }] }, ...mas.map(id => ({ id, series: [{ tipo: 'N' }, { tipo: 'N' }, { tipo: 'N' }] }))];
+  marcha.ejercicios.splice(i, 1, ...(hechas.length ? [{ ...x, series: hechas }] : []), ...nuevos);
+  if ($('panel').open) cerrarPanel();
+  pintar(); salvar(); guiar(nuevos[0]);
 }
 function quitar(x, nombre) {
   abrirPanel(el('h2', {}, `¿Quitar ${nombre}?`), el('p', {}, 'Se borran también las series que hayas apuntado hoy en este ejercicio.'),
@@ -181,7 +220,10 @@ function abrirSerie(x, i, repintar) {
   const atajo = (texto, c, r, de) => de?.[c.k] != null && (c.k !== 'peso' || de.peso > 0) &&
     el('button', { type: 'button', className: 'ultima', onclick: () => r.poner(de[c.k]) }, `${texto}: ${bonito(de[c.k])} ${c.u}`, el('b', {}, 'Poner'));
   const tipos = el('div', { className: 'chips' }, ...Object.entries(TIPOS).map(([k, t]) => el('button', { type: 'button', value: k, ariaPressed: String(s.tipo === k) }, t)));
-  tipos.onclick = ev => { if (!ev.target.value) return; s.tipo = ev.target.value; [...tipos.children].forEach(b => b.ariaPressed = String(b === ev.target)); };
+  tipos.onclick = ev => { if (!ev.target.value) return; const antes = s.tipo; s.tipo = ev.target.value;
+    // poner o quitar superserie vale también para las series que te quedan
+    if (s.tipo === 'S' || antes === 'S') for (const o of x.series.slice(i + 1)) if (!o.hecha && (o.tipo === 'N' || o.tipo === 'S')) o.tipo = s.tipo === 'S' ? 'S' : 'N';
+    [...tipos.children].forEach(b => b.ariaPressed = String(b === ev.target)); };
 
   abrirPanel(el('p', {}, `Serie ${i + 1}`), el('h2', {}, e?.nombre || 'Ejercicio'), notaDe(x.id) && el('p', { className: 'nota-breve' }, notaDe(x.id)), tipos,
     el('form', { onsubmit: ev => {
@@ -260,11 +302,17 @@ function ponerEnMarcha(m) {
   mantenerPantalla();
 }
 const preparar = lista => (lista || []).map(x => ({ id: x.id, series: Array.isArray(x.series) ? x.series : Array.from({ length: x.series }, () => ({ tipo: 'N' })) }));
+// Si la última vez hiciste esta rutina con superseries, vuelven a salir puestas
+function conSuperseries(rutina) {
+  const lista = preparar(rutina?.ejercicios), antes = rutina && historial().findLast(e => e.rutina === rutina.id);
+  for (const x of lista) if (antes?.ejercicios?.some(y => y.id === x.id && seriesDe(y).some(s => s.tipo === 'S'))) x.series.forEach(s => { s.tipo = 'S'; });
+  return lista;
+}
 export function empezar(rutina, boton) {
   if (marcha) return;
   const sitio = centro(boton);
   if ($('panel').open) cerrarPanel();
-  ponerEnMarcha({ inicio: Date.now(), nombre: rutina?.nombre || nombreSegunHora(new Date()), rutina: rutina?.id, ejercicios: preparar(rutina?.ejercicios) });
+  ponerEnMarcha({ inicio: Date.now(), nombre: rutina?.nombre || nombreSegunHora(new Date()), rutina: rutina?.id, ejercicios: conSuperseries(rutina) });
   salvar();
   circulo($('entreno'), ...sitio, true).then(() => { $('entreno-hoja').scrollTop = 0; });
 }

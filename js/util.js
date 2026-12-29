@@ -15,7 +15,7 @@ export function icono(d) {
   s.append(p);
   return s;
 }
-export const ICONOS = { mas: 'M12 5v14M5 12h14', menos: 'M5 12h14', subir: 'M6 15l6-6 6 6', bajar: 'M6 9l6 6 6-6', quitar: 'M6 6l12 12M18 6L6 18', nota: 'M5 4h14v11l-5 5H5zM14 20v-5h5M9 9h6M9 13h3', hecho: 'M5 12.500l5 5 9-11' };
+export const ICONOS = { mas: 'M12 5v14M5 12h14', menos: 'M5 12h14', subir: 'M6 15l6-6 6 6', bajar: 'M6 9l6 6 6-6', mas3: 'M5 12h.01M12 12h.01M19 12h.01', quitar: 'M6 6l12 12M18 6L6 18', nota: 'M5 4h14v11l-5 5H5zM14 20v-5h5M9 9h6M9 13h3', hecho: 'M5 12.500l5 5 9-11' };
 
 export const plural = (n, uno, varios) => `${n} ${n === 1 ? uno : varios}`;
 export const nuevoId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
