@@ -6,7 +6,7 @@ export function deslizar(sale, entra, sentido) {
   for (const p of [sale, entra]) p.getAnimations().forEach(a => a.cancel());
   if (quieto.matches) { sale.hidden = true; return; }
   const o = { duration: 380, easing: 'cubic-bezier(.2,.8,.2,1)' };
-  sale.animate([{}, { transform: `translateX(${-40 * sentido}%) scale(.92)`, opacity: 0 }], o)
+  sale.animate([{}, { transform: `translateX(${-100 * sentido}%)` }], o)
     .finished.then(() => { sale.hidden = !sale.classList.contains('activa'); }, () => {});
   entra.animate([{ transform: `translateX(${100 * sentido}%)` }, {}], o);
 }

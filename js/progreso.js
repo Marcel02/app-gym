@@ -53,6 +53,9 @@ export function pintarProgreso(lista = entrenos) {
   entrenos = lista;
   $('progreso-vacio').hidden = entrenos.length > 0;
   $('progreso-datos').hidden = !entrenos.length;
+  const n = racha();
+  $('racha').textContent = n; $('racha-unidad').textContent = n === 1 ? 'semana' : 'semanas';
+  $('racha-texto').textContent = n > 1 ? 'seguidas entrenando' : n ? 'entrenando. Sigue la próxima' : 'Entrena esta semana y empieza tu racha';
   if (!entrenos.length) return;
   const ahora = Date.now(), desde = dias ? ahora - dias * DIA : 0, aqui = entrenos.filter(e => e.id >= desde), antes = dias && entrenos[0].id <= desde - dias * DIA ? entrenos.filter(e => e.id >= desde - dias * DIA && e.id < desde) : [];
   const bloque = (t, ...h) => el('section', { className: 'tarjeta' }, el('h2', {}, t), ...h.filter(Boolean));
@@ -60,9 +63,8 @@ export function pintarProgreso(lista = entrenos) {
   // Resumen, comparado con el periodo anterior de la misma duración
   const dato = (t, f, mostrar = miles) => {
     const v = f(aqui), a = f(antes), d = v - a;
-    return el('div', {}, el('b', {}, mostrar(v)), el('span', {}, t), antes.length > 0 && el('small', {}, Math.round(d) ? `${d > 0 ? '▲' : '▼'} ${mostrar(Math.abs(d))}` : 'Igual que antes'));
+    return el('div', { className: 'dato' }, el('span', {}, t), el('b', {}, mostrar(v)), antes.length > 0 && el('small', {}, Math.round(d * 10) ? `${d > 0 ? '+' : '−'}${mostrar(Math.abs(d))}` : 'Igual'));
   };
-  const n = racha();
   const chips = el('div', { className: 'chips' }, ...PERIODOS.map(([t, d]) => el('button', { ariaPressed: String(d === dias), onclick: () => { dias = d; pintarProgreso(); } }, t)));
 
   // Ejercicios hechos alguna vez, del más repetido al menos
@@ -95,9 +97,8 @@ export function pintarProgreso(lista = entrenos) {
   }).filter(Boolean);
 
   $('progreso-datos').replaceChildren(chips,
-    el('section', { className: 'tarjeta totales' }, dato('entrenos', l => l.length), dato('horas', l => l.reduce((t, e) => t + e.segundos, 0) / 3600, v => bonito(Math.round(v * 10) / 10)), dato('series', l => l.flatMap(todas).length), dato('kg movidos', l => kilos(l.flatMap(todas))),
-      antes.length > 0 && el('p', {}, `Las flechas comparan con ${{ 30: 'el mes anterior', 91: 'los 3 meses anteriores', 182: 'los 6 meses anteriores', 365: 'el año anterior' }[dias]}.`)),
-    n > 1 ? el('p', { className: 'racha' }, el('b', {}, String(n)), ' semanas seguidas entrenando') : '',
+    el('section', { className: 'tarjeta totales' }, dato('Entrenos', l => l.length), dato('Horas', l => l.reduce((t, e) => t + e.segundos, 0) / 3600, v => bonito(Math.round(v * 10) / 10)), dato('Series', l => l.flatMap(todas).length), dato('Kilos movidos', l => kilos(l.flatMap(todas))),
+      antes.length > 0 && el('p', {}, `A la derecha, la diferencia con ${{ 30: 'el mes anterior', 91: 'los 3 meses anteriores', 182: 'los 6 meses anteriores', 365: 'el año anterior' }[dias]}.`)),
     bloque(...porTiempo(aqui, entrenos[0].id)),
     ejercicio || '',
     musculos.length ? bloque('Series por músculo', filas(musculos)) : '',

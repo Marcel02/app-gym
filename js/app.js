@@ -1,13 +1,15 @@
 import { leer, borrar } from './datos.js';
-import { $, el, plural, abrirPanel } from './util.js';
+import { $, el, plural, abrirPanel, cerrarPanel } from './util.js';
 import { montarCatalogo, abrirFicha, cargarPropios } from './ejercicios.js';
 import { rutinas, cargarRutinas, pintarRutinas, cuandoEmpiece, musculosDe } from './rutinas.js';
-import { configurarEntreno, empezar, reanudar, tarjeta, clave } from './entreno.js';
+import { configurarEntreno, empezar, reanudar, tarjeta, clave, kilosDe, ultimoRecord } from './entreno.js';
 import { deslizar } from './animaciones.js';
 import { cuandoImporte } from './copia.js';
 import { cargarMedidas } from './cuerpo.js';
 import { pintarProgreso } from './progreso.js';
 import { vigilarVersion } from './version.js';
+import { bonito } from './regla.js';
+import './escena.js';
 
 let entrenos = [];
 let anyo = new Date().getFullYear();
@@ -20,7 +22,7 @@ const delDia = k => entrenos.filter(e => e.dia === k);
 const orden = [...document.querySelectorAll('#menu button')].map(b => b.dataset.ir);
 let actual = 'inicio';
 function marcarMenu() {
-  document.documentElement.dataset.color = actual;
+  $('punto').hidden = actual !== 'inicio';
   $('marca').style.transform = `translateX(${orden.indexOf(actual) * 100}%)`;
   document.querySelectorAll('#menu button').forEach(b => b.toggleAttribute('aria-current', b.dataset.ir === actual));
 }
@@ -36,30 +38,52 @@ $('menu').onclick = ev => {
   if (ir === 'progreso') pintarProgreso();
 };
 
-// ---------- Inicio ----------
+// ---------- Inicio: ¿cuánto falta para cumplir la semana? ----------
+let meta = 3; try { meta = Number(localStorage.getItem('meta-semana')) || meta; } catch {}
+const hace = t => { const n = new Date(), d = new Date(t), dias = Math.round((new Date(n.getFullYear(), n.getMonth(), n.getDate()) - new Date(d.getFullYear(), d.getMonth(), d.getDate())) / 864e5);
+  return dias === 0 ? 'Hoy' : dias === 1 ? 'Ayer' : `Hace ${dias} días`; };
+const poner = (id, v) => { $(id).querySelector('b').textContent = v; };
+let siguiente = null;
+
 function pintarInicio() {
-  const hoy = new Date();
-  $('fecha').textContent = texto(hoy, { weekday: 'long', day: 'numeric', month: 'long' });
-  const lunes = new Date(hoy.getFullYear(), hoy.getMonth(), hoy.getDate() - (hoy.getDay() + 6) % 7);
-  let hechos = 0;
-  $('dias-semana').replaceChildren(...[...'LMXJVSD'].map((letra, i) => {
-    const d = new Date(lunes.getFullYear(), lunes.getMonth(), lunes.getDate() + i), k = clave(d), e = delDia(k).at(-1);
-    const s = document.createElement('span'), b = document.createElement('b');
-    b.textContent = d.getDate();
-    s.append(letra, b);
-    if (k === clave(hoy)) s.classList.add('hoy');
-    if (e) { s.classList.add('hecho'); hechos++; }
-    return s;
-  }));
-  $('cuenta-semana').textContent = hechos ? plural(hechos, 'día entrenado', 'días entrenados') : 'Aún sin entrenos';
+  const hoy = new Date(), dia = (hoy.getDay() + 6) % 7, lunes = new Date(hoy.getFullYear(), hoy.getMonth(), hoy.getDate() - dia), domingo = new Date(hoy.getFullYear(), hoy.getMonth(), hoy.getDate() - dia + 6);
+  const semana = entrenos.filter(e => e.id >= lunes.getTime()), hechos = new Set(semana.map(e => e.dia)).size, faltan = Math.max(0, meta - hechos);
+  const quedan = 7 - dia - (delDia(clave(hoy)).length ? 1 : 0); // días en los que aún puedes entrenar
+  $('faltan').textContent = faltan;
+  $('faltan-unidad').textContent = faltan === 1 ? 'entreno' : 'entrenos';
+  const dias = quedan === 1 ? 'queda 1 día' : `quedan ${quedan} días`;
+  $('ritmo').textContent = !faltan ? 'Semana cumplida' : quedan < faltan ? `Esta semana ya no llegas: ${quedan ? dias : 'no quedan días'}` : quedan === faltan ? `Vas justo: ${dias}` : `Vas a tiempo: ${dias}`;
+  $('semana-barra').style.transform = `scaleX(${Math.min(1, hechos / meta)})`;
+  $('cuenta-semana').textContent = `${hechos} de ${meta} esta semana`;
+  $('fin-semana').textContent = texto(domingo, { weekday: 'short', day: 'numeric', month: 'short' });
+
+  // Te toca la rutina que llevas más tiempo sin hacer
+  const ultimaVez = r => entrenos.findLast(e => e.rutina === r.id)?.id || 0;
+  siguiente = [...rutinas].sort((a, b) => ultimaVez(a) - ultimaVez(b))[0] || null;
+  poner('dato-toca', siguiente?.nombre || 'Crear una rutina');
+  poner('dato-ultimo', entrenos.length ? hace(entrenos.at(-1).id) : 'Ninguno todavía');
+  poner('dato-kilos', `${Math.round(semana.reduce((t, e) => t + kilosDe(e), 0)).toLocaleString('es-ES', { useGrouping: 'always' })} kg`);
+  poner('dato-meta', plural(meta, 'día', 'días'));
+
+  const r = ultimoRecord(entrenos);
+  $('punto').hidden = actual !== 'inicio';
+  $('etiqueta').firstChild.textContent = r ? `${bonito(r.peso)} kg` : 'Sin récords';
+  $('etiqueta').lastChild.textContent = r ? `Récord: ${r.nombre.length > 24 ? r.nombre.slice(0, 23) + '…' : r.nombre}` : 'Apunta tu primera serie';
 }
+const ir = id => document.querySelector(`#menu [data-ir=${id}]`).click();
+$('dato-toca').onclick = ev => { if (siguiente) empezar(siguiente, ev.currentTarget); else { ir('ejercicios'); $('tab-rutinas').click(); } };
+$('dato-ultimo').onclick = () => { if (entrenos.length) abrirDia(entrenos.at(-1).dia); };
+$('dato-kilos').onclick = $('etiqueta').onclick = () => ir('progreso');
+$('dato-meta').onclick = () => abrirPanel(el('h2', {}, 'Meta semanal'), el('p', {}, 'Los días que quieres entrenar cada semana.'), el('div', { className: 'tiempos' }, ...[1, 2, 3, 4, 5, 6].map(n => el('button', { ariaPressed: String(n === meta), onclick: () => {
+  meta = n; try { localStorage.setItem('meta-semana', n); } catch {} cerrarPanel(); pintarInicio();
+} }, plural(n, 'día', 'días')))));
 
 // ---------- Calendario ----------
 function pintarCalendario() {
   const hoy = clave(new Date());
   $('anyo').textContent = anyo;
   const dias = new Set(entrenos.filter(e => e.dia.startsWith(anyo + '-')).map(e => e.dia)).size;
-  $('resumen-anyo').textContent = dias ? plural(dias, 'día entrenado', 'días entrenados') : 'Los días que entrenes se iluminarán aquí.';
+  $('dias-anyo').textContent = dias; $('dias-unidad').textContent = dias === 1 ? 'día' : 'días';
   $('meses').replaceChildren(...Array.from({ length: 12 }, (_, m) => {
     const caja = document.createElement('div'), h = document.createElement('h2'), r = document.createElement('div');
     caja.className = 'mes'; r.className = 'rejilla';
@@ -79,10 +103,10 @@ function pintarCalendario() {
   }));
 }
 function irAlMes() {
-  const c = $('calendario');
-  c.scrollTop = anyo === new Date().getFullYear() && new Date().getMonth() > 0 ? $('meses').children[new Date().getMonth()].offsetTop - 90 : 0;
+  const c = $('meses');
+  c.scrollTop = anyo === new Date().getFullYear() && new Date().getMonth() > 0 ? $('meses').children[new Date().getMonth()].offsetTop - 16 : 0;
 }
-const cambiarAnyo = n => { anyo += n; pintarCalendario(); $('calendario').scrollTop = 0; };
+const cambiarAnyo = n => { anyo += n; pintarCalendario(); $('meses').scrollTop = 0; };
 $('anyo-menos').onclick = () => cambiarAnyo(-1);
 $('anyo-mas').onclick = () => cambiarAnyo(1);
 $('meses').onclick = ev => { const k = ev.target.dataset.dia; if (k) abrirDia(k); };
@@ -123,7 +147,7 @@ async function refrescar() {
 }
 marcarMenu(); pintarInicio(); pintarCalendario();
 await refrescar().catch(() => { $('cuenta-semana').textContent = 'No se pueden leer tus entrenos'; });
-try { await cargarPropios(); await cargarRutinas(); await cargarMedidas(); pintarProgreso(); } catch { pintarRutinas(); }
+try { await cargarPropios(); await cargarRutinas(); await cargarMedidas(); pintarProgreso(); pintarInicio(); } catch { pintarRutinas(); }
 cuandoImporte(async () => { await cargarPropios(); await cargarRutinas(); await cargarMedidas(); await refrescar(); });
 navigator.storage?.persist?.().catch(() => {}); // pide al móvil que no borre los datos
 reanudar(); // si se cerró la app con un entreno a medias

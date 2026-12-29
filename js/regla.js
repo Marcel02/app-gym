@@ -18,7 +18,7 @@ export function crearRegla({ id, nombre, unidad, valor, paso, min = 0, max, cada
   const colocar = suave => tira.scrollTo({ left: ((v ?? inicio) - min) / paso * HUECO, behavior: suave ? 'smooth' : 'instant' });
   function poner(n, avisar = true) {
     tocada = false; v = n;
-    caja.value = n === null ? '' : bonito(n);
+    caja.value = n === null ? '' : bonito(n); medir();
     colocar(true);
     if (avisar) alCambiar(v);
   }
@@ -27,7 +27,7 @@ export function crearRegla({ id, nombre, unidad, valor, paso, min = 0, max, cada
     if (!tocada) return;
     const n = Math.round((min + Math.round(tira.scrollLeft / HUECO) * paso) * 100) / 100;
     if (n === v) return;
-    v = n; caja.value = bonito(n); alCambiar(v);
+    v = n; caja.value = bonito(n); medir(); alCambiar(v);
   };
   tira.addEventListener('touchstart', () => { tocada = true; }, { passive: true });
   tira.addEventListener('wheel', ev => { tocada = true; if (!ev.deltaX) { ev.preventDefault(); tira.scrollLeft += Math.sign(ev.deltaY) * HUECO; } }, { passive: false });
@@ -40,14 +40,17 @@ export function crearRegla({ id, nombre, unidad, valor, paso, min = 0, max, cada
     tira.onpointermove = m => { tira.scrollLeft = s + x - m.clientX; };
     tira.onpointerup = tira.onpointercancel = () => { tira.onpointermove = null; tira.style.scrollSnapType = ''; };
   };
-  caja.oninput = () => { tocada = false; v = numero(caja.value); colocar(); alCambiar(v); };
+  caja.oninput = () => { tocada = false; v = numero(caja.value); medir(); colocar(); alCambiar(v); };
   caja.onfocus = () => caja.select();
   caja.value = v === null ? '' : bonito(v);
 
+  const medir = () => { caja.style.width = `${Math.max(1, [...caja.value].reduce((t, c) => t + (/\d/.test(c) ? .59 : .26), 0))}em`; };
+  medir();
+
   return {
     nodo: el('div', { className: 'regla' },
-      el('div', { className: 'cifra' }, boton('menos', -paso), el('label', {}, caja, el('span', {}, unidad)), boton('mas', paso)),
-      el('div', { className: 'marco' }, tira)),
+      el('div', { className: 'cifra' }, caja, el('span', {}, unidad)),
+      el('div', { className: 'riel' }, boton('menos', -paso), el('div', { className: 'marco' }, tira), boton('mas', paso))),
     poner, colocar,
   };
 }

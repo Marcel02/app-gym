@@ -36,14 +36,15 @@ function cambio(lista, u) {
 }
 function pintarCuerpo() {
   const p = de('peso');
+  $('peso-valor').textContent = p.length ? bonito(p.at(-1).valor) : '–';
+  $('peso-cambio').textContent = p.length ? cambio(p, 'kg') || `Apuntado el ${fechaCorta(fecha(p.at(-1).dia))}` : 'Apunta tu peso para empezar';
   $('cuerpo-peso').replaceChildren(
     el('div', { className: 'fila' }, el('h2', {}, 'Peso'), p.length > 0 && el('button', { className: 'suave', onclick: () => abrirMedida('peso') }, 'Historial')),
-    p.length > 0 ? el('div', { className: 'grande' }, el('b', {}, bonito(p.at(-1).valor)), ' kg', el('p', {}, cambio(p, 'kg') || `Apuntado el ${fechaCorta(fecha(p.at(-1).dia))}`)) : el('p', {}, 'Apunta tu peso y verás aquí cómo evoluciona.'),
     ...(p.length > 1 ? [linea(puntos(p), 'kg', 'Peso')] : []),
     el('button', { className: 'principal ancha', onclick: () => abrirMedida('peso') }, 'Apuntar peso'));
   $('cuerpo-medidas').replaceChildren(...Object.entries(TIPOS).slice(1).map(([k, [n, u]]) => {
     const l = de(k);
-    return el('button', { className: 'medida', onclick: () => abrirMedida(k) }, el('span', {}, n), l.length ? el('b', {}, bonito(l.at(-1).valor), el('small', {}, ' ' + u)) : el('b', {}, '–'), el('small', {}, l.length > 1 ? cambio(l, u) : l.length ? fechaCorta(fecha(l[0].dia)) : 'Sin apuntar'));
+    return el('button', { className: 'dato', onclick: () => abrirMedida(k) }, el('span', {}, n), el('b', {}, l.length ? `${bonito(l.at(-1).valor)} ${u}` : '–'), el('small', {}, l.length > 1 ? `${conSigno(l.at(-1).valor - l.at(-2).valor)} ${u}` : l.length ? fechaCorta(fecha(l[0].dia)) : ''));
   }));
 }
 
