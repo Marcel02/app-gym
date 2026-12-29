@@ -1,10 +1,10 @@
 // Guarda todo en IndexedDB, la base de datos del navegador.
 // Los datos se quedan en este dispositivo.
-// Almacenes: entrenos, rutinas y propios (los ejercicios que creas tú)
-const ALMACENES = ['entrenos', 'rutinas', 'propios'];
+// Almacenes: entrenos, rutinas, propios (los ejercicios que creas tú) y medidas
+const ALMACENES = ['entrenos', 'rutinas', 'propios', 'medidas'];
 
 const abrir = new Promise((bien, mal) => {
-  const p = indexedDB.open('app-gym', 2);
+  const p = indexedDB.open('app-gym', 3);
   p.onupgradeneeded = () => {
     for (const a of ALMACENES)
       if (!p.result.objectStoreNames.contains(a)) p.result.createObjectStore(a, { keyPath: 'id' });

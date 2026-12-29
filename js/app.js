@@ -5,6 +5,8 @@ import { rutinas, cargarRutinas, pintarRutinas, cuandoEmpiece, musculosDe } from
 import { configurarEntreno, empezar, reanudar, tarjeta, clave } from './entreno.js';
 import { deslizar } from './animaciones.js';
 import { cuandoImporte } from './copia.js';
+import { cargarMedidas } from './cuerpo.js';
+import { pintarProgreso } from './progreso.js';
 
 let entrenos = [];
 let anyo = new Date().getFullYear();
@@ -30,6 +32,7 @@ $('menu').onclick = ev => {
   deslizar(sale, entra, sentido);
   marcarMenu();
   if (ir === 'calendario') irAlMes();
+  if (ir === 'progreso') pintarProgreso();
 };
 
 // ---------- Inicio ----------
@@ -115,12 +118,12 @@ $('empezar').onclick = () => {
 // ---------- Arranque ----------
 async function refrescar() {
   entrenos = (await leer('entrenos')).sort((a, b) => a.id - b.id);
-  pintarInicio(); pintarCalendario();
+  pintarInicio(); pintarCalendario(); pintarProgreso(entrenos);
 }
 marcarMenu(); pintarInicio(); pintarCalendario();
 await refrescar().catch(() => { $('cuenta-semana').textContent = 'No se pueden leer tus entrenos'; });
-try { await cargarPropios(); await cargarRutinas(); } catch { pintarRutinas(); }
-cuandoImporte(async () => { await cargarPropios(); await cargarRutinas(); await refrescar(); });
+try { await cargarPropios(); await cargarRutinas(); await cargarMedidas(); pintarProgreso(); } catch { pintarRutinas(); }
+cuandoImporte(async () => { await cargarPropios(); await cargarRutinas(); await cargarMedidas(); await refrescar(); });
 navigator.storage?.persist?.().catch(() => {}); // pide al móvil que no borre los datos
 // Sin cobertura: solo en la versión publicada, para que en el portátil veas siempre los cambios
 if ('serviceWorker' in navigator && !['localhost', '127.0.0.1'].includes(location.hostname)) navigator.serviceWorker.register('sw.js');

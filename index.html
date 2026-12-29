@@ -59,16 +59,20 @@
     <div id="vista-catalogo" role="tabpanel" aria-labelledby="tab-catalogo" hidden><div id="catalogo"></div></div>
   </section>
 
-  <!-- Pantallas que se rellenan en las siguientes partes -->
+  <!-- PROGRESO -->
   <section class="pantalla" id="progreso" hidden>
     <header><h1>Progreso</h1></header>
-    <div class="vacio"><svg viewBox="0 0 120 80"><path d="M10 68l26-22 20 10 26-34 28-10M10 74h100"/></svg>
-      <h2>Aquí irán tus gráficas</h2><p>Fuerza, volumen y récords de los últimos meses. Es la parte 5.</p></div>
+    <div class="vacio" id="progreso-vacio"><svg viewBox="0 0 120 80"><path d="M10 68l26-22 20 10 26-34 28-10M10 74h100"/></svg>
+      <h2>Aquí verás tu progreso</h2><p>Termina tu primer entreno y empezarán a salir las gráficas.</p></div>
+    <div id="progreso-datos" hidden></div>
   </section>
+
+  <!-- CUERPO -->
   <section class="pantalla" id="cuerpo" hidden>
     <header><h1>Cuerpo</h1></header>
-    <div class="vacio"><svg viewBox="0 0 120 80"><circle cx="60" cy="14" r="9"/><path d="M38 32q22-10 44 0l6 26M38 32l-6 26M46 34l4 40M74 34l-4 40"/></svg>
-      <h2>Aquí irán tu peso y medidas</h2><p>Cintura, pecho, brazos, muslos y más. Es la parte 5.</p></div>
+    <div class="tarjeta" id="cuerpo-peso"></div>
+    <h2>Medidas</h2>
+    <div id="cuerpo-medidas"></div>
   </section>
 </main>
 

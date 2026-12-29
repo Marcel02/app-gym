@@ -6,15 +6,16 @@ export const numero = t => { const n = parseFloat(String(t).replace(',', '.')); 
 
 // Un número grande que se puede escribir, con una regla debajo para arrastrarlo.
 // valor puede ser null: sale en blanco hasta que lo pones tú.
-export function crearRegla({ id, nombre, unidad, valor, paso, max, cada, alCambiar }) {
+// inicio: dónde se coloca la regla mientras está en blanco
+export function crearRegla({ id, nombre, unidad, valor, paso, min = 0, max, cada, inicio = min, alCambiar }) {
   let v = valor ?? null, tocada = false;
   const caja = el('input', { id, inputMode: 'decimal', autocomplete: 'off', placeholder: '–', maxLength: 6, 'aria-label': `${nombre} (${unidad})` });
   const tira = el('div', { className: 'tira', 'aria-hidden': 'true' },
-    ...Array.from({ length: Math.round(max / paso) + 1 }, (_, i) => el('i', i % cada ? {} : { className: 'larga' }, i % cada ? '' : el('span', {}, bonito(i * paso)))));
+    ...Array.from({ length: Math.round((max - min) / paso) + 1 }, (_, i) => el('i', i % cada ? {} : { className: 'larga' }, i % cada ? '' : el('span', {}, bonito(min + i * paso)))));
   const boton = (ic, d) => el('button', { className: 'mini', type: 'button', 'aria-label': `${d > 0 ? 'Subir' : 'Bajar'} ${nombre.toLowerCase()}`,
-    onclick: () => poner(Math.min(max, Math.max(0, Math.round(((v ?? 0) + d) * 100) / 100))) }, icono(ICONOS[ic]));
+    onclick: () => poner(Math.min(max, Math.max(min, Math.round(((v ?? inicio) + d) * 100) / 100))) }, icono(ICONOS[ic]));
 
-  const colocar = suave => tira.scrollTo({ left: (v ?? 0) / paso * HUECO, behavior: suave ? 'smooth' : 'instant' });
+  const colocar = suave => tira.scrollTo({ left: ((v ?? inicio) - min) / paso * HUECO, behavior: suave ? 'smooth' : 'instant' });
   function poner(n, avisar = true) {
     tocada = false; v = n;
     caja.value = n === null ? '' : bonito(n);
@@ -24,7 +25,7 @@ export function crearRegla({ id, nombre, unidad, valor, paso, max, cada, alCambi
   // Solo cuenta el movimiento si lo ha empezado la persona
   tira.onscroll = () => {
     if (!tocada) return;
-    const n = Math.round(Math.round(tira.scrollLeft / HUECO) * paso * 100) / 100;
+    const n = Math.round((min + Math.round(tira.scrollLeft / HUECO) * paso) * 100) / 100;
     if (n === v) return;
     v = n; caja.value = bonito(n); alCambiar(v);
   };

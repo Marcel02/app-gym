@@ -1,8 +1,8 @@
 import { leer, guardar } from './datos.js';
 import { $, el, plural, abrirPanel, cerrarPanel } from './util.js';
 
-// Copia de seguridad: un archivo con todos tus entrenos, rutinas y ejercicios propios
-const ALMACENES = ['entrenos', 'rutinas', 'propios'];
+// Copia de seguridad: un archivo con todos tus entrenos, rutinas, medidas y ejercicios propios
+const ALMACENES = ['entrenos', 'rutinas', 'propios', 'medidas'];
 let alImportar = async () => {};
 export const cuandoImporte = f => { alImportar = f; };
 
@@ -14,6 +14,7 @@ async function crearArchivo() {
 }
 async function importar(archivo) {
   const c = JSON.parse(await archivo.text());
+  if (c) c.medidas ??= []; // las primeras copias no las tenían
   const vale = c?.app === 'app-gym' && ALMACENES.every(a => Array.isArray(c[a]) && c[a].every(x => x && ['string', 'number'].includes(typeof x.id)));
   if (!vale) throw new Error('formato');
   for (const a of ALMACENES) for (const x of c[a]) await guardar(a, x); // suma a lo que hay; si coincide, manda la copia
@@ -31,7 +32,7 @@ $('copia').onclick = async () => {
     elegir.value = '';
   } });
   abrirPanel(el('h2', {}, 'Copia de seguridad'),
-    el('p', {}, 'Tus entrenos solo están en este dispositivo. Guarda una copia de vez en cuando en Archivos o iCloud.'),
+    el('p', {}, 'Tus entrenos y medidas solo están en este dispositivo. Guarda una copia de vez en cuando en Archivos o iCloud.'),
     el('button', { className: 'principal ancha', onclick: async () => {
       if (navigator.canShare?.({ files: [archivo] }) && matchMedia('(pointer: coarse)').matches) {
         try { await navigator.share({ files: [archivo] }); aviso.textContent = 'Copia guardada.'; } catch (e) { if (e.name !== 'AbortError') aviso.textContent = 'No se ha podido guardar la copia.'; }

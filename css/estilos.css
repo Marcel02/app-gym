@@ -243,6 +243,63 @@ dt{color:var(--tenue);font-size:14px}dd{margin:0;font-weight:600}
 .pie .error{padding:10px 14px;margin-bottom:10px;border-radius:14px;background:#3b1626}
 #selector-catalogo{margin:16px 0}
 
+/* ===== Progreso y cuerpo ===== */
+.tarjeta{margin-bottom:14px;padding:18px;border-radius:24px;background:var(--capa)}
+.tarjeta .chips{margin:12px -18px 4px;padding:4px 18px}
+.tarjeta .chips button{padding:0 14px;background:var(--fondo)}
+.tarjeta .chips [aria-pressed=true]{background:linear-gradient(120deg,var(--a),var(--b))}
+.tarjeta select{margin-top:12px;background-color:var(--fondo)}
+.tarjeta .suave{color:var(--tenue);padding:0}
+#progreso-datos>.chips{margin-top:0}
+.totales{display:grid;grid-template-columns:1fr 1fr;gap:18px 12px}
+.totales div{display:grid}
+.totales b{font:italic 800 42px/1 Titular,Impact,sans-serif}
+.totales span{color:var(--tenue)}
+.totales small{font-size:15px;font-weight:600}
+.totales p{grid-column:1/-1;font-size:15px}
+.racha{margin-bottom:14px;padding:14px 18px;border-radius:24px;background:linear-gradient(120deg,var(--a),var(--b));color:#14071d;font-weight:600;font-size:18px}
+.racha b{font:italic 800 38px/1 Titular,Impact,sans-serif;vertical-align:-3px}
+.lectura{min-height:32px;margin-top:10px}
+.lectura b{font:italic 800 26px/1.1 Titular,Impact,sans-serif;color:var(--texto);margin-right:4px}
+.grafica svg{display:block;width:100%;height:190px;margin-top:6px;overflow:visible;touch-action:pan-y}
+.grafica text{fill:var(--tenue);stroke:none;font:14px Barlow,system-ui,sans-serif}
+.reja{stroke:var(--borde);stroke-width:1}
+.guia{stroke:var(--tenue);stroke-width:1}
+.linea{stroke:var(--b);stroke-width:2.500;stroke-dasharray:1;animation:dibujar .9s ease-out both}
+@keyframes dibujar{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+.area{fill:var(--b);opacity:.1;stroke:none}
+.punto{fill:var(--b);stroke:var(--capa);stroke-width:2}
+.columnas{display:flex;gap:2px;margin-top:8px}
+.columnas button{flex:1;font-weight:400;color:var(--tenue)}
+.columnas span{display:flex;align-items:flex-end;height:120px;border-bottom:1px solid var(--borde)}
+.columnas i{width:min(24px,82%);margin:auto auto 0;border-radius:4px 4px 0 0;background:var(--a);transform-origin:bottom;animation:crecer .5s cubic-bezier(.3,1.3,.5,1) both}
+.columnas .elegida i{background:var(--b)}
+@keyframes crecer{from{transform:scaleY(0)}}
+.columnas small{display:flex;justify-content:center;height:22px;font-size:13px;white-space:nowrap;line-height:24px}
+.columnas button:last-child small{justify-content:flex-end}
+.filas{display:grid;gap:10px;margin-top:14px}
+.filas>div{display:grid;grid-template-columns:92px 1fr 34px;align-items:center;gap:8px}
+.filas i{display:block;height:16px;border-radius:0 4px 4px 0;background:var(--b)}
+.filas b{text-align:right;font-weight:600}
+table{width:100%;margin-top:8px;border-collapse:collapse;font-size:15px}
+th{padding:6px 0;text-align:left;font-weight:400;color:var(--tenue)}
+td{padding:4px 0;border-top:1px solid var(--borde)}
+td+td,th+th{padding-left:10px;white-space:nowrap;text-align:right}
+td button{min-height:44px;font-size:15px;text-align:left}
+#cuerpo>h2{margin:22px 0 12px}
+.grande{font-size:22px;color:var(--tenue)}
+.grande b{font:italic 800 72px/1 Titular,Impact,sans-serif;color:var(--texto)}
+#cuerpo-medidas{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.medida{display:grid;align-content:start;gap:2px;min-height:112px;padding:14px 16px;border-radius:22px;background:var(--capa);text-align:left;transition:transform .25s var(--muelle)}
+.medida:active{transform:scale(.96)}
+.medida b{font:italic 800 38px/1.1 Titular,Impact,sans-serif}
+.medida small{font:400 14px/1.3 Barlow,system-ui,sans-serif;color:var(--tenue)}
+#panel .campo{margin:12px 0 0}
+.historial{margin-top:24px}
+#panel .historial h2{font-size:24px}
+.historial .fila{border-top:1px solid var(--borde)}
+.historial span{flex:1;color:var(--tenue)}
+
 /* ===== Panel inferior ===== */
 #panel{max-height:92dvh;overflow:hidden auto;overscroll-behavior:contain;width:min(560px,100%);max-width:none;margin:auto auto 0;border:0;border-radius:28px 28px 0 0;background:var(--capa);color:var(--texto);padding:26px 22px calc(22px + env(safe-area-inset-bottom))}
 #panel[open]{animation:subir .4s cubic-bezier(.2,1.1,.4,1)}
