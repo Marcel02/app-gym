@@ -1,6 +1,6 @@
 import { guardar, borrar } from './datos.js';
 import { $, el, icono, ICONOS, plural, confirmar, abrirPanel, cerrarPanel } from './util.js';
-import { buscarEjercicio, abrirFicha, foto } from './ejercicios.js';
+import { buscarEjercicio, abrirFicha, foto, notaDe, editarNota, cajaNota } from './ejercicios.js';
 import { elegirEjercicios } from './rutinas.js';
 import { crearRegla, bonito } from './regla.js';
 import { circulo, confeti } from './animaciones.js';
@@ -115,13 +115,16 @@ function tarjetaEjercicio(x) {
   const e = buscarEjercicio(x.id), nombre = e?.nombre || 'Ejercicio';
   const caja = el('article', { className: 'bloque' });
   const repintar = () => { caja.replaceWith(tarjetaEjercicio(x)); contar(); salvar(); };
+  const anotar = () => editarNota(x.id, () => { cerrarPanel(); pintar(); });
   let n = 0;
   caja.append(
     el('div', { className: 'ejercicio' },
       el('button', { className: 'abrir', onclick: () => e && abrirFicha(e), 'aria-label': `Ver ${nombre}` }, foto(e)),
       el('span', { className: 'textos' }, el('b', {}, nombre),
-        el('button', { className: 'descanso', onclick: () => elegirDescanso(x.id, repintar) }, descansoDe(x.id) ? `Descanso ${minutos(descansoDe(x.id))}` : 'Sin descanso')),
+        el('span', { className: 'ajustes' }, el('button', { className: 'descanso', onclick: () => elegirDescanso(x.id, repintar) }, descansoDe(x.id) ? `Descanso ${minutos(descansoDe(x.id))}` : 'Sin descanso'),
+          !notaDe(x.id) && el('button', { className: 'descanso', onclick: anotar, 'aria-label': `Añadir nota a ${nombre}` }, 'Nota'))),
       el('button', { className: 'mini', 'aria-label': `Quitar ${nombre}`, onclick: () => quitar(x, nombre) }, icono(ICONOS.quitar))),
+    ...(notaDe(x.id) ? [cajaNota(x.id, anotar)] : []),
     ...x.series.flatMap((s, i) => {
       if (s.tipo === 'N') n++;
       const antes = !s.hecha && vacia(s) && ultimaVez(x.id, i, x), abrir = () => abrirSerie(x, i, repintar);
@@ -180,7 +183,7 @@ function abrirSerie(x, i, repintar) {
   const tipos = el('div', { className: 'chips' }, ...Object.entries(TIPOS).map(([k, t]) => el('button', { type: 'button', value: k, ariaPressed: String(s.tipo === k) }, t)));
   tipos.onclick = ev => { if (!ev.target.value) return; s.tipo = ev.target.value; [...tipos.children].forEach(b => b.ariaPressed = String(b === ev.target)); };
 
-  abrirPanel(el('p', {}, `Serie ${i + 1}`), el('h2', {}, e?.nombre || 'Ejercicio'), tipos,
+  abrirPanel(el('p', {}, `Serie ${i + 1}`), el('h2', {}, e?.nombre || 'Ejercicio'), notaDe(x.id) && el('p', { className: 'nota-breve' }, notaDe(x.id)), tipos,
     el('form', { onsubmit: ev => {
       ev.preventDefault();
       const c = cs.find(c => c.clave);

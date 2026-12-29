@@ -1,5 +1,5 @@
 import { CATALOGO } from '../datos/catalogo.js';
-import { leer, guardar } from './datos.js';
+import { leer, guardar, borrar } from './datos.js';
 import { el, icono, ICONOS, simple, plural, nuevoId, confirmar, abrirPanel, cerrarPanel } from './util.js';
 
 const MUSCULOS = ['Pecho', 'Espalda', 'Hombro', 'Bíceps', 'Tríceps', 'Cuádriceps', 'Femoral', 'Glúteo', 'Gemelo', 'Abdomen', 'Lumbar', 'Trapecio', 'Antebrazo', 'Aductor', 'Abductor', 'Cardio'];
@@ -10,10 +10,30 @@ const listas = []; // catálogos en pantalla que hay que repintar si cambian los
 
 export async function cargarPropios() {
   propios = await leer('propios');
+  notas = new Map((await leer('notas')).map(n => [n.id, n.texto]));
   listas.forEach(repintar => repintar());
 }
 export const buscarEjercicio = id => CATALOGO.find(e => e.id === id) || propios.find(e => e.id === id);
 const todos = () => [...propios.filter(e => !e.borrado).sort((a, b) => a.nombre.localeCompare(b.nombre, 'es')), ...CATALOGO];
+
+// ---------- Notas ----------
+// Una por ejercicio: se ve siempre que lo haces, en cualquier rutina
+var notas = new Map();
+export const notaDe = id => notas.get(id) || '';
+export function editarNota(id, alAcabar) {
+  const t = el('textarea', { id: 'nota-texto', maxLength: 300, rows: 4, value: notaDe(id), placeholder: 'Por ejemplo: banco en el 3, agarre estrecho', 'aria-label': 'Nota' });
+  const error = el('p', { className: 'error', role: 'alert' });
+  const poner = async texto => {
+    try { if (texto) await guardar('notas', { id, texto }); else await borrar('notas', id); }
+    catch { error.textContent = 'No se ha podido guardar. Prueba otra vez.'; return; }
+    if (texto) notas.set(id, texto); else notas.delete(id);
+    alAcabar();
+  };
+  abrirPanel(el('p', {}, buscarEjercicio(id)?.nombre || 'Ejercicio'), el('h2', {}, 'Nota'),
+    el('form', { className: 'campos', onsubmit: ev => { ev.preventDefault(); poner(t.value.trim()); } }, t, error, el('button', { className: 'principal' }, 'Guardar nota')),
+    notaDe(id) && el('button', { className: 'suave', onclick: () => poner('') }, 'Quitar la nota'));
+}
+export const cajaNota = (id, editar) => el('button', { className: 'nota', onclick: editar, 'aria-label': `Editar nota: ${notaDe(id)}` }, icono(ICONOS.nota), el('span', {}, notaDe(id)));
 
 // ---------- Fotos ----------
 // Cada hoja img/fotos-XX.webp tiene 10 ejercicios (filas) con 2 posturas (columnas)
@@ -39,6 +59,7 @@ export function abrirFicha(e) {
     el('h2', {}, e.nombre),
     el('dl', { className: 'datos' }, dato('Músculo principal', e.musculo), dato('Material', e.material),
       e.otros.length > 0 && dato('También trabaja', e.otros.join(', '))),
+    notaDe(e.id) ? cajaNota(e.id, () => editarNota(e.id, () => abrirFicha(e))) : el('button', { className: 'crear ancho', onclick: () => editarNota(e.id, () => abrirFicha(e)) }, icono(ICONOS.nota), 'Añadir nota'),
     e.propio && el('div', { className: 'fila' },
       el('button', { className: 'suave', onclick: () => formulario(e) }, 'Editar'),
       confirmar(el('button', { className: 'suave' }, 'Borrar ejercicio'), '¿Seguro? Pulsa otra vez', async () => {

@@ -2,7 +2,7 @@ import { leer, guardar } from './datos.js';
 import { $, el, plural, abrirPanel, cerrarPanel } from './util.js';
 
 // Copia de seguridad: un archivo con todos tus entrenos, rutinas, medidas y ejercicios propios
-const ALMACENES = ['entrenos', 'rutinas', 'propios', 'medidas'];
+const ALMACENES = ['entrenos', 'rutinas', 'propios', 'medidas', 'notas'];
 let alImportar = async () => {}, alCopiar = () => {};
 export const cuandoCopie = f => { alCopiar = f; };
 const anotar = () => { try { localStorage.setItem('ultima-copia', Date.now()); } catch {} alCopiar(); };
@@ -22,7 +22,7 @@ async function crearArchivo() {
 }
 async function importar(archivo) {
   const c = JSON.parse(await archivo.text());
-  if (c) c.medidas ??= []; // las primeras copias no las tenían
+  if (c) { c.medidas ??= []; c.notas ??= []; } // las primeras copias no las tenían
   const vale = c?.app === 'app-gym' && ALMACENES.every(a => Array.isArray(c[a]) && c[a].every(x => x && ['string', 'number'].includes(typeof x.id)));
   if (!vale) throw new Error('formato');
   for (const a of ALMACENES) for (const x of c[a]) await guardar(a, x); // suma a lo que hay; si coincide, manda la copia

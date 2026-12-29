@@ -147,6 +147,18 @@ label{display:grid;gap:8px;color:var(--gris);font:var(--t-nota)}
 dt{color:var(--gris)}dd{margin:0;font-weight:500;text-align:right}
 .campos{display:grid;gap:16px;margin-top:16px}
 
+/* ===== Notas ===== */
+.nota{display:flex;align-items:flex-start;gap:16px;width:100%;min-height:48px;padding:12px 16px;border-radius:16px;background:var(--suave);font-weight:400;text-align:left}
+.nota span{flex:1;overflow-wrap:anywhere;white-space:pre-line}
+.bloque .nota{margin-bottom:8px}
+#panel .datos+.nota,#panel .datos+.ancho{margin-top:16px}
+.nota-breve{margin-top:8px;overflow-wrap:anywhere;white-space:pre-line}
+.ajustes{display:flex;justify-content:flex-start;gap:16px}
+.ajustes button{flex:none;white-space:nowrap}
+.ajustes .descanso::after{inset:-8px -8px -12px}
+textarea{display:block;width:100%;padding:12px 16px;border:0;border-radius:16px;background:var(--suave);color:var(--tinta);font:var(--t-texto);resize:none;user-select:text;-webkit-user-select:text}
+textarea::placeholder{color:var(--gris);opacity:1}
+
 /* ===== Rutinas ===== */
 .rutina{padding:16px 0 24px;border-top:1px solid var(--raya)}
 .rutina .abrir{display:block;width:100%;text-align:left}
