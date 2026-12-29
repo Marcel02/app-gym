@@ -7,6 +7,7 @@ import { deslizar } from './animaciones.js';
 import { cuandoImporte } from './copia.js';
 import { cargarMedidas } from './cuerpo.js';
 import { pintarProgreso } from './progreso.js';
+import { vigilarVersion } from './version.js';
 
 let entrenos = [];
 let anyo = new Date().getFullYear();
@@ -125,8 +126,7 @@ await refrescar().catch(() => { $('cuenta-semana').textContent = 'No se pueden l
 try { await cargarPropios(); await cargarRutinas(); await cargarMedidas(); pintarProgreso(); } catch { pintarRutinas(); }
 cuandoImporte(async () => { await cargarPropios(); await cargarRutinas(); await cargarMedidas(); await refrescar(); });
 navigator.storage?.persist?.().catch(() => {}); // pide al móvil que no borre los datos
-// Sin cobertura: solo en la versión publicada, para que en el portátil veas siempre los cambios
-if ('serviceWorker' in navigator && !['localhost', '127.0.0.1'].includes(location.hostname)) navigator.serviceWorker.register('sw.js');
 reanudar(); // si se cerró la app con un entreno a medias
+vigilarVersion();
 // Al volver a la app otro día, actualiza "hoy"
 document.addEventListener('visibilitychange', () => { if (!document.hidden) { pintarInicio(); pintarCalendario(); } });

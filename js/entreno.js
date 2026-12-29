@@ -222,6 +222,7 @@ export function empezar(rutina, boton) {
   salvar();
   circulo($('entreno'), ...sitio, true).then(() => { $('entreno').scrollTop = 0; });
 }
+export const enMarcha = () => !!marcha;
 export function reanudar() {
   let m; try { m = JSON.parse(recuerdo('marcha')); } catch {}
   if (!m || marcha) return;

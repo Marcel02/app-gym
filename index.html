@@ -19,6 +19,7 @@
 
   <!-- INICIO -->
   <section class="pantalla activa" id="inicio">
+    <div id="aviso-navegador" hidden><p><b>Estás en el navegador.</b> Lo que apuntes aquí no saldrá en la app del icono. Entra desde el icono o, si no lo tienes, pulsa Compartir y Añadir a pantalla de inicio.</p><button id="aviso-cerrar">Entendido</button></div>
     <header class="fila"><div><p id="fecha"></p><h1>¿Entrenamos?</h1></div>
       <button id="copia" class="mini" aria-label="Copia de seguridad"><svg viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg></button></header>
     <button id="empezar" class="disco">
@@ -71,6 +72,7 @@
   <section class="pantalla" id="cuerpo" hidden>
     <header><h1>Cuerpo</h1></header>
     <div class="tarjeta" id="cuerpo-peso"></div>
+    <div class="tarjeta" id="cuerpo-pasos"></div>
     <h2>Medidas</h2>
     <div id="cuerpo-medidas"></div>
   </section>
