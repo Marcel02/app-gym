@@ -44,7 +44,7 @@ export function crearRegla({ id, nombre, unidad, valor, paso, min = 0, max, cada
   caja.onfocus = () => caja.select();
   caja.value = v === null ? '' : bonito(v);
 
-  const medir = () => { caja.style.width = `${Math.max(1, [...caja.value].reduce((t, c) => t + (/\d/.test(c) ? .59 : .26), 0))}em`; };
+  const medir = () => { caja.style.width = `${Math.max(.62, [...caja.value].reduce((t, c) => t + (/\d/.test(c) ? .59 : .26), 0))}em`; };
   medir();
 
   return {
