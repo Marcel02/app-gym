@@ -2,6 +2,7 @@ import { CUERPO } from '../datos/cuerpo.js';
 import { el, icono, ICONOS, abrirPanel, cerrarPanel } from './util.js';
 import { contarSeries, leerMetas, guardarMetas, GRANDES, MUSCULOS_META } from './musculos.js';
 import { bonito } from './regla.js';
+import { cuerpo3d, ZONAS } from './cuerpo3d.js';
 
 // ---------- Mapa muscular de los últimos 7 días ----------
 // Escalas de un solo tono, de claro (poco) a oscuro (mucho). El primer color es "sin entrenar"
@@ -25,11 +26,13 @@ const hace = t => { const n = new Date(), d = new Date(t), dias = Math.round((ne
 export function mapaMuscular(entrenos, repintar) {
   const m = contarSeries(entrenos.filter(e => e.id >= Date.now() - 7 * 864e5)), siempre = contarSeries(entrenos), metas = leerMetas(), total = k => m.get(k)?.total || 0, lectura = el('p', { className: 'lectura', role: 'status' }), caja = el('div', { className: 'mapa' });
   ESCALAS[escala].forEach((c, i) => caja.style.setProperty(`--n${i}`, c));
+  let en3d = null;
   const elegir = k => {
+    en3d?.elegir(k);
     caja.querySelectorAll('[data-m]').forEach(z => z.classList.toggle('elegida', z.dataset.m === k));
     const c = m.get(k), u = siempre.get(k)?.ultima;
-    lectura.replaceChildren(el('b', {}, k), `${bonito(total(k))} de ${metas[k]} series${u ? `, ${hace(u)}` : ''}`,
-      el('small', {}, c ? [c.directas && `${bonito(c.directas)} directas`, c.ayuda && `${bonito(c.ayuda)} de ayuda en otros ejercicios`].filter(Boolean).join(' + ') : 'Nada esta semana'));
+    lectura.replaceChildren(el('b', {}, k), `${bonito(total(k))} de ${metas[k]} series`,
+      el('small', {}, c ? [c.directas && `${bonito(c.directas)} directas`, c.ayuda && `${bonito(c.ayuda)} de ayuda en otros ejercicios`].filter(Boolean).join(' + ') + ` · ${hace(u)}` : u ? `Nada esta semana · ${hace(u)}` : 'Aún sin entrenar'));
   };
   for (const [lado, vista, titulo] of [['frente', '50 90 624 1250', 'De frente'], ['espalda', '774 90 624 1250', 'De espaldas']]) {
     const g = s('svg', { viewBox: vista, role: 'img', 'aria-label': titulo });
@@ -50,11 +53,20 @@ export function mapaMuscular(entrenos, repintar) {
     };
     caja.append(g);
   }
+  // El dibujo plano se ve mientras carga el 3D, y se queda si el móvil no puede con él
+  const vistas = el('div', { className: 'vistas' }, ...['De frente', 'De espaldas'].map((t, i) => el('button', { ariaPressed: String(!i), onclick: () => en3d?.girarA(i * Math.PI) }, t)));
+  vistas.hidden = true;
+  cuerpo3d().then(c => {
+    en3d = c;
+    c.actualizar(ZONAS.map(k => k ? ESCALAS[escala][nivel(total(k), metas[k])] : '#e9e9e9'), caja.querySelector('.elegida')?.dataset.m || '', elegir, frente => [...vistas.children].forEach((b, i) => { b.ariaPressed = String(frente === !i); }));
+    c.lienzo.addEventListener('perdido', repintar, { once: true });
+    caja.replaceChildren(c.lienzo); caja.classList.add('tres'); vistas.hidden = false;
+  }).catch(() => {});
   const orden = [...m].sort((a, b) => b[1].total - a[1].total), faltan = GRANDES.filter(k => !m.get(k));
   if (orden.length) elegir(orden[0][0]); else lectura.textContent = 'Nada entrenado en los últimos 7 días.';
   return [
     el('div', { className: 'fila' }, el('h2', {}, 'Músculos'), el('div', { className: 'fila' }, el('button', { className: 'suave', onclick: () => editarMetas(repintar) }, 'Metas'), el('button', { className: 'suave', onclick: () => elegirEscala(repintar) }, 'Colores'))),
-    el('p', {}, 'Series de los últimos 7 días'), lectura, caja,
+    el('p', {}, 'Series de los últimos 7 días'), lectura, caja, vistas,
     el('div', { className: 'leyenda' }, ...TRAMOS.map((t, i) => { const c = el('i', {}); c.style.background = ESCALAS[escala][i]; return el('span', {}, c, t); })),
     el('p', { className: 'faltan' }, faltan.length ? `Sin entrenar: ${faltan.join(', ').toLowerCase()}` : 'Has tocado todos los músculos grandes'),
   ];
@@ -72,5 +84,6 @@ function editarMetas(repintar) {
 function elegirEscala(repintar) {
   abrirPanel(el('h2', {}, 'Colores del mapa'), el('div', { className: 'escalas' }, ...Object.entries(ESCALAS).map(([k, cs]) => el('button', { ariaPressed: String(k === escala), onclick: () => {
     escala = k; try { localStorage.setItem('escala', k); } catch {} cerrarPanel(); repintar();
-  } }, el('b', {}, k), el('span', {}, ...cs.map(c => { const i = el('i', {}); i.style.background = c; return i; }))))));
+  } }, el('b', {}, k), el('span', {}, ...cs.map(c => { const i = el('i', {}); i.style.background = c; return i; }))))),
+    el('p', { className: 'extremos creditos' }, 'Cuerpo en 3D adaptado de Z-Anatomy y BodyParts3D, licencia CC BY-SA 4.0.'));
 }

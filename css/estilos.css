@@ -302,6 +302,12 @@ body:has(#panel[open]) :is(#menu,.pantalla>.hoja,#entreno>.hoja,#descanso){visib
 .mapa path{fill:#dedede;stroke:#f4f4f4;stroke-width:2;transition:fill .4s}
 .mapa [data-m]{cursor:pointer}
 .mapa .elegida{stroke:var(--tinta);stroke-width:5}
+.mapa.tres{display:block;max-width:none;margin:0 -16px 8px}
+.cuerpo3d{display:block;width:100%;height:432px;touch-action:pan-y;cursor:grab;outline-offset:-4px}
+.cuerpo3d:active{cursor:grabbing}
+.vistas{display:flex;justify-content:center;gap:8px;margin-bottom:16px}
+.vistas button{min-height:48px;padding:0 16px;border-radius:24px;background:var(--suave)}
+.vistas [aria-pressed=true]{background:var(--tinta);color:#fff}
 .leyenda{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;font:var(--t-nota);color:var(--gris)}
 .leyenda span{display:grid;gap:4px}
 .leyenda i{height:8px;border-radius:4px}
@@ -312,6 +318,7 @@ body:has(#panel[open]) :is(#menu,.pantalla>.hoja,#entreno>.hoja,#descanso){visib
 .metas .fila{height:56px;border-top:1px solid var(--raya);gap:8px}
 .metas span{flex:1}
 .metas b{width:32px;text-align:center}
+.creditos{margin-top:16px}
 .escalas{display:grid;gap:8px;margin-top:16px}
 .escalas button{display:flex;align-items:center;justify-content:space-between;gap:16px;height:56px;padding:0 16px;border-radius:16px;background:var(--suave)}
 .escalas [aria-pressed=true]{box-shadow:inset 0 0 0 2px var(--tinta)}
