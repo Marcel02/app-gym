@@ -1,0 +1,263 @@
+import { guardar } from './datos.js';
+import { $, el, icono, ICONOS, plural, confirmar, abrirPanel, cerrarPanel } from './util.js';
+import { buscarEjercicio, abrirFicha, foto } from './ejercicios.js';
+import { elegirEjercicios } from './rutinas.js';
+import { crearRegla, bonito } from './regla.js';
+import { circulo, confeti } from './animaciones.js';
+
+const TIPOS = { N: 'Normal', C: 'Calentamiento', D: 'Dropset', F: 'Fallo' };
+const DESCANSO = 90;
+let marcha = null, reloj, historial = () => [], alGuardar = async () => {};
+export const configurarEntreno = o => { historial = o.historial; alGuardar = o.alGuardar; };
+
+// ---------- Utilidades ----------
+export const clave = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+export const nombreSegunHora = d => 'Entreno de ' + (d.getHours() < 5 || d.getHours() >= 21 ? 'noche' : d.getHours() < 14 ? 'mañana' : 'tarde');
+const duracion = s => s < 60 ? 'menos de 1 min' : s < 3600 ? `${Math.floor(s / 60)} min` : `${Math.floor(s / 3600)} h ${Math.floor(s % 3600 / 60)} min`;
+const recordar = (k, v) => { try { v === null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch {} };
+const recuerdo = k => { try { return localStorage.getItem(k); } catch { return null; } };
+const salvar = () => recordar('marcha', JSON.stringify(marcha)); // si se cierra la app, el entreno sigue
+const dos = n => String(n).padStart(2, '0');
+const minutos = s => `${Math.floor(s / 60)}:${dos(s % 60)}`;
+const centro = b => { const r = b.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; };
+
+// Qué se apunta en cada ejercicio. clave: el dato sin el que la serie no cuenta
+const PESO = { k: 'peso', nombre: 'Peso', u: 'kg', paso: 1, max: 400, cada: 10 };
+function campos(e) {
+  if (e?.musculo === 'Cardio') return [{ k: 'min', nombre: 'Tiempo', u: 'min', paso: 1, max: 240, cada: 5, clave: true }, { k: 'km', nombre: 'Distancia', u: 'km', paso: .1, max: 50, cada: 10 }];
+  const peso = ['Barra', 'Barra Z', 'Multipower'].includes(e?.material) ? { ...PESO, paso: 2.5, cada: 4 } : PESO;
+  if (e?.id === 'Plank' || e?.id === 'Side_Bridge') return [peso, { k: 'seg', nombre: 'Tiempo', u: 'seg', paso: 5, max: 600, cada: 6, clave: true }];
+  return [peso, { k: 'reps', nombre: 'Repeticiones', u: 'reps', paso: 1, max: 100, cada: 5, clave: true }];
+}
+const seriesDe = x => Array.isArray(x.series) ? x.series : []; // los primeros entrenos solo guardaban el número
+const vacia = s => ['peso', 'reps', 'min', 'km', 'seg'].every(k => s[k] == null);
+const resumir = (s, e) => {
+  const c = campos(e).filter(c => s[c.k] != null && !(c.k === 'peso' && !s.peso));
+  return c.map(c => `${bonito(s[c.k])} ${c.u}`).join(' × ');
+};
+
+// La misma serie del último entreno en que hiciste ese ejercicio
+function ultimaVez(id, i) {
+  for (const e of [...historial()].reverse()) {
+    const s = (e.ejercicios || []).filter(x => x.id === id).flatMap(seriesDe);
+    if (s.length) return s[Math.min(i, s.length - 1)];
+  }
+  return null;
+}
+
+// ---------- Resumen de un entreno guardado ----------
+export function tarjeta(e, alBorrar, records = []) {
+  const hechos = (e.ejercicios || []).filter(x => seriesDe(x).length);
+  const todas = hechos.flatMap(seriesDe), kilos = todas.reduce((t, s) => s.tipo === 'C' ? t : t + (s.peso || 0) * (s.reps || 0), 0);
+  const dato = (v, t) => el('div', {}, el('b', {}, v), el('small', {}, t));
+  return el('div', { className: 'sesion' },
+    el('div', { className: 'fila' }, el('div', {}, el('b', {}, e.nombre || nombreSegunHora(new Date(e.id))), duracion(e.segundos)),
+      alBorrar && confirmar(el('button', {}, 'Borrar'), '¿Seguro? Borrar', alBorrar)),
+    todas.length > 0 && el('div', { className: 'cifras' }, dato(String(todas.length), todas.length === 1 ? 'serie' : 'series'), kilos > 0 && dato(`${bonito(Math.round(kilos))} kg`, 'en total'),
+      records.length > 0 && dato(String(records.length), records.length === 1 ? 'récord' : 'récords')),
+    ...hechos.map(x => { const ej = buscarEjercicio(x.id);
+      return el('p', {}, el('strong', {}, ej?.nombre || 'Ejercicio'), records.includes(x.id) && el('mark', {}, 'Récord de peso'), el('br'), seriesDe(x).map(s => resumir(s, ej)).join(' · ')); }));
+}
+
+// ---------- Pantalla del entreno ----------
+const listo = s => s.hecha;
+function pintar() {
+  $('entreno-lista').replaceChildren(...marcha.ejercicios.map(tarjetaEjercicio));
+  $('entreno-vacio').hidden = marcha.ejercicios.length > 0;
+  contar();
+}
+function contar() {
+  const s = marcha.ejercicios.flatMap(x => x.series), h = s.filter(listo).length;
+  $('entreno-cuenta').textContent = s.length ? `${h} de ${plural(s.length, 'serie', 'series')}` : 'Sin ejercicios todavía';
+  $('entreno-barra').style.transform = `scaleX(${s.length ? h / s.length : 0})`;
+}
+function tarjetaEjercicio(x) {
+  const e = buscarEjercicio(x.id), nombre = e?.nombre || 'Ejercicio';
+  const caja = el('article', { className: 'bloque' });
+  const repintar = () => { caja.replaceWith(tarjetaEjercicio(x)); contar(); salvar(); };
+  let n = 0;
+  caja.append(
+    el('div', { className: 'ejercicio' },
+      el('button', { className: 'abrir', onclick: () => e && abrirFicha(e), 'aria-label': `Ver ${nombre}` }, foto(e)),
+      el('span', { className: 'textos' }, el('b', {}, nombre),
+        el('button', { className: 'descanso', onclick: () => elegirDescanso(x.id, repintar) }, descansoDe(x.id) ? `Descanso ${minutos(descansoDe(x.id))}` : 'Sin descanso')),
+      el('button', { className: 'mini', 'aria-label': `Quitar ${nombre}`, onclick: () => quitar(x, nombre) }, icono(ICONOS.quitar))),
+    ...x.series.flatMap((s, i) => {
+      if (s.tipo === 'N') n++;
+      const antes = !s.hecha && vacia(s) && ultimaVez(x.id, i), abrir = () => abrirSerie(x, i, repintar);
+      return [
+        el('div', { className: 'serie' + (s.hecha ? ' hecha' : '') },
+          el('button', { className: 'valores', onclick: abrir, 'aria-label': `Serie ${i + 1} de ${nombre}: ${resumir(s, e) || 'sin apuntar'}` },
+            el('i', { className: 'tipo-' + s.tipo }, s.tipo === 'N' ? String(n) : s.tipo),
+            ...campos(e).map(c => el('span', {}, el('b', {}, s[c.k] == null ? '–' : bonito(s[c.k])), ' ' + c.u))),
+          el('button', { className: 'casilla', ariaPressed: String(!!s.hecha), 'aria-label': `Marcar serie ${i + 1} como hecha`, onclick: () => {
+            if (s.hecha) { s.hecha = false; repintar(); return; }
+            if (s[campos(e).find(c => c.clave).k] > 0) hacer(x, s, repintar); else abrir();
+          } }, icono(ICONOS.hecho))),
+        antes && el('button', { className: 'ultima', onclick: () => { for (const c of campos(e)) s[c.k] = antes[c.k] ?? null; repintar(); } }, `Última vez: ${resumir(antes, e)}`, el('b', {}, 'Poner')),
+      ];
+    }).filter(Boolean),
+    el('button', { className: 'crear', onclick: () => { x.series.push({ tipo: 'N' }); repintar(); } }, icono(ICONOS.mas), 'Añadir serie'));
+  return caja;
+}
+function hacer(x, s, repintar) {
+  s.hecha = true; marcha.ultima = Date.now();
+  repintar();
+  empezarDescanso(descansoDe(x.id));
+}
+function quitar(x, nombre) {
+  abrirPanel(el('h2', {}, `¿Quitar ${nombre}?`), el('p', {}, 'Se borran también las series que hayas apuntado hoy en este ejercicio.'),
+    el('button', { className: 'principal ancha', onclick: () => { marcha.ejercicios.splice(marcha.ejercicios.indexOf(x), 1); cerrarPanel(); pintar(); salvar(); } }, 'Quitar del entreno'));
+}
+$('entreno-anadir').onclick = () => elegirEjercicios(ids => {
+  for (const id of ids) marcha.ejercicios.push({ id, series: [{ tipo: 'N' }, { tipo: 'N' }, { tipo: 'N' }] });
+  pintar(); salvar();
+});
+$('entreno-nombre').oninput = ev => { marcha.nombre = ev.target.value; salvar(); };
+
+// ---------- Apuntar una serie ----------
+const DISCOS = [[25, '#ff3b4e', 100], [20, '#2f7bff', 100], [15, '#ffd23d', 86], [10, '#12c987', 72], [5, '#fbf7ff', 56], [2.5, '#ff8a5c', 44], [1.25, '#b9a9cf', 34]];
+function pintarBarra(caja, kilos) {
+  let lado = (kilos - 20) / 2, texto = [];
+  const discos = [];
+  if (lado > 0) for (const [kg, color, alto] of DISCOS) while (lado >= kg - 1e-6) {
+    lado -= kg; texto.push(bonito(kg));
+    const d = el('i', {}); d.style.background = color; d.style.height = alto + '%'; discos.push(d);
+  }
+  caja.firstChild.replaceChildren(...discos.slice(0, 14));
+  caja.lastChild.textContent = kilos === null ? 'Desliza la regla y se carga la barra' : kilos < 20 ? 'La barra olímpica sola ya pesa 20 kg' : !texto.length ? 'Solo la barra de 20 kg'
+    : `Por lado: ${texto.join(' + ')}${lado > .01 ? ' y un poco más' : ''}, con barra de 20 kg`;
+}
+function abrirSerie(x, i, repintar) {
+  const e = buscarEjercicio(x.id), s = x.series[i], antes = ultimaVez(x.id, i), previa = x.series.slice(0, i).reverse().find(p => !vacia(p));
+  const cs = campos(e), error = el('p', { className: 'error', role: 'alert' });
+  const barra = e?.material === 'Barra' && cs[0].k === 'peso' && el('div', { className: 'barra' }, el('div', {}), el('p', {}));
+  const cambio = (c, v) => { s[c.k] = v; error.textContent = ''; if (barra && c.k === 'peso') pintarBarra(barra, v); repintarFondo(); };
+  let pendiente; const repintarFondo = () => { clearTimeout(pendiente); pendiente = setTimeout(salvar, 200); };
+  const reglas = cs.map(c => crearRegla({ id: 'serie-' + c.k, nombre: c.nombre, unidad: c.u, valor: s[c.k], paso: c.paso, max: c.max, cada: c.cada, alCambiar: v => cambio(c, v) }));
+  const atajo = (texto, c, r, de) => de?.[c.k] != null && (c.k !== 'peso' || de.peso > 0) &&
+    el('button', { type: 'button', className: 'ultima', onclick: () => r.poner(de[c.k]) }, `${texto}: ${bonito(de[c.k])} ${c.u}`, el('b', {}, 'Poner'));
+  const tipos = el('div', { className: 'chips' }, ...Object.entries(TIPOS).map(([k, t]) => el('button', { type: 'button', value: k, ariaPressed: String(s.tipo === k) }, t)));
+  tipos.onclick = ev => { if (!ev.target.value) return; s.tipo = ev.target.value; [...tipos.children].forEach(b => b.ariaPressed = String(b === ev.target)); };
+
+  abrirPanel(el('p', {}, e?.nombre || 'Ejercicio'), el('h2', {}, `Serie ${i + 1}`), tipos,
+    el('form', { onsubmit: ev => {
+      ev.preventDefault();
+      const c = cs.find(c => c.clave);
+      if (!(s[c.k] > 0)) { error.textContent = `Falta poner ${{ reps: 'las repeticiones', min: 'el tiempo', seg: 'el tiempo' }[c.k]}.`; return; }
+      cerrarPanel(); hacer(x, s, repintar);
+    } },
+      ...cs.flatMap((c, n) => [reglas[n].nodo, c.k === 'peso' && barra, atajo('Última vez', c, reglas[n], antes), atajo('Serie anterior', c, reglas[n], previa)]).filter(Boolean),
+      error, el('button', { className: 'principal ancha' }, s.hecha ? 'Guardar serie' : 'Serie hecha')),
+    x.series.length > 1 && el('button', { className: 'suave', onclick: () => { x.series.splice(i, 1); cerrarPanel(); } }, 'Quitar esta serie'));
+  if (barra) pintarBarra(barra, s.peso ?? null);
+  reglas.forEach(r => r.colocar());
+  $('panel').addEventListener('close', () => { if (marcha) repintar(); }, { once: true });
+}
+
+// ---------- Descanso ----------
+let descansos = {}; try { descansos = JSON.parse(recuerdo('descansos')) || {}; } catch {}
+const descansoDe = id => descansos[id] ?? DESCANSO;
+function elegirDescanso(id, repintar) {
+  abrirPanel(el('h2', {}, 'Descanso'), el('p', {}, `${buscarEjercicio(id)?.nombre || 'Este ejercicio'}. Se recuerda para la próxima vez.`),
+    el('div', { className: 'tiempos' }, ...[0, 30, 45, 60, 90, 120, 150, 180, 240].map(t => el('button', { ariaPressed: String(descansoDe(id) === t), onclick: () => {
+      descansos[id] = t; recordar('descansos', JSON.stringify(descansos)); cerrarPanel(); repintar();
+    } }, t ? minutos(t) : 'Sin'))));
+}
+let audio;
+function pitar() {
+  navigator.vibrate?.([200, 100, 200]);
+  if (!audio) return;
+  [0, .22, .44].forEach((t, i) => {
+    const o = audio.createOscillator(), g = audio.createGain(), a = audio.currentTime + t;
+    o.frequency.value = i === 2 ? 1320 : 880; g.gain.setValueAtTime(.25, a); g.gain.exponentialRampToValueAtTime(.001, a + .2);
+    o.connect(g).connect(audio.destination); o.start(a); o.stop(a + .2);
+  });
+}
+// iOS solo deja sonar si el audio se activa con un toque
+addEventListener('click', () => { if (!marcha) return; try { audio ??= new AudioContext(); if (audio.state !== 'running') audio.resume(); } catch {} }, true);
+function empezarDescanso(s) { marcha.descanso = s ? { fin: Date.now() + s * 1000, total: s } : null; salvar(); latido(); }
+function latidoDescanso() {
+  const d = marcha.descanso, queda = d ? Math.ceil((d.fin - Date.now()) / 1000) : 0;
+  $('descanso').hidden = !d;
+  if (!d) return;
+  if (queda <= 0) { if (queda > -3) pitar(); marcha.descanso = null; salvar(); $('descanso').hidden = true; return; }
+  $('descanso-tiempo').textContent = minutos(queda);
+  $('descanso-barra').style.transform = `scaleX(${Math.min(1, queda / d.total)})`;
+}
+const sumar = n => { const d = marcha?.descanso; if (d) { d.fin += n * 1000; d.total = Math.max(d.total, Math.ceil((d.fin - Date.now()) / 1000)); salvar(); latido(); } };
+$('descanso-menos').onclick = () => sumar(-15);
+$('descanso-mas').onclick = () => sumar(15);
+$('descanso-saltar').onclick = () => { marcha.descanso = null; salvar(); latido(); };
+
+// ---------- Cronómetro y pantalla encendida ----------
+function latido() {
+  if (!marcha) return;
+  const s = Math.max(0, Math.floor((Date.now() - marcha.inicio) / 1000));
+  $('crono').textContent = s < 3600 ? `${dos(Math.floor(s / 60))}:${dos(s % 60)}` : `${Math.floor(s / 3600)}:${dos(Math.floor(s % 3600 / 60))}:${dos(s % 60)}`;
+  latidoDescanso();
+}
+let despierta;
+async function mantenerPantalla() {
+  try { if (marcha && !document.hidden) { const w = await navigator.wakeLock.request('screen'); if (marcha) despierta = w; else w.release(); } } catch {}
+}
+document.addEventListener('visibilitychange', () => { mantenerPantalla(); latido(); });
+
+// ---------- Empezar y terminar ----------
+function ponerEnMarcha(m) {
+  marcha = m;
+  $('entreno-nombre').value = m.nombre;
+  $('terminar').textContent = 'Terminar';
+  pintar(); latido();
+  reloj = setInterval(latido, 500);
+  $('menu').inert = $('pantallas').inert = true;
+  mantenerPantalla();
+}
+const preparar = lista => (lista || []).map(x => ({ id: x.id, series: Array.isArray(x.series) ? x.series : Array.from({ length: x.series }, () => ({ tipo: 'N' })) }));
+export function empezar(rutina, boton) {
+  if (marcha) return;
+  const sitio = centro(boton);
+  if ($('panel').open) cerrarPanel();
+  ponerEnMarcha({ inicio: Date.now(), nombre: rutina?.nombre || nombreSegunHora(new Date()), rutina: rutina?.id, ejercicios: preparar(rutina?.ejercicios) });
+  salvar();
+  circulo($('entreno'), ...sitio, true).then(() => { $('entreno').scrollTop = 0; });
+}
+export function reanudar() {
+  let m; try { m = JSON.parse(recuerdo('marcha')); } catch {}
+  if (!m || marcha) return;
+  $('entreno').hidden = false;
+  ponerEnMarcha({ ...m, nombre: m.nombre || nombreSegunHora(new Date(m.inicio)), ejercicios: preparar(m.ejercicios) });
+}
+async function cerrarEntreno() {
+  clearInterval(reloj);
+  recordar('marcha', null);
+  marcha = null;
+  despierta?.release().catch(() => {}); despierta = null;
+  $('menu').inert = $('pantallas').inert = false;
+  await circulo($('entreno'), ...centro($('empezar')), false);
+}
+const tope = (id, lista) => Math.max(0, ...lista.flatMap(e => (e.ejercicios || []).filter(x => x.id === id).flatMap(seriesDe)).filter(s => s.tipo !== 'C').map(s => s.peso || 0));
+async function terminar() {
+  if (!marcha) return;
+  const ini = new Date(marcha.inicio), ahora = Date.now();
+  // Si te lo dejaste abierto, cuenta hasta la última serie
+  const fin = marcha.ultima && ahora - marcha.ultima > 36e5 ? marcha.ultima : ahora;
+  const e = { id: marcha.inicio, dia: clave(ini), nombre: marcha.nombre.trim() || nombreSegunHora(ini), rutina: marcha.rutina, segundos: Math.round((fin - marcha.inicio) / 1000),
+    ejercicios: marcha.ejercicios.map(x => ({ id: x.id, series: x.series.filter(listo).map(({ hecha, ...s }) => s) })).filter(x => x.series.length) };
+  const antes = historial(), records = [...new Set(e.ejercicios.map(x => x.id))].filter(id => { const t = tope(id, antes); return t > 0 && tope(id, [e]) > t; });
+  try { await guardar('entrenos', e); }
+  catch { $('terminar').textContent = 'Reintentar'; return; }
+  if ($('panel').open) cerrarPanel();
+  await alGuardar();
+  await cerrarEntreno();
+  const css = getComputedStyle(document.documentElement);
+  confeti([css.getPropertyValue('--a'), css.getPropertyValue('--b'), '#fff']);
+  abrirPanel(el('h2', {}, records.length ? '¡Récord!' : '¡Entreno hecho!'), el('p', {}, 'Ya está en tu calendario.'), tarjeta(e, null, records));
+}
+$('terminar').onclick = () => {
+  const faltan = marcha.ejercicios.flatMap(x => x.series).filter(s => !s.hecha).length;
+  if (!faltan) { terminar(); return; }
+  abrirPanel(el('h2', {}, '¿Terminar ya?'), el('p', {}, `${faltan === 1 ? 'Queda 1 serie sin marcar y no se guardará' : `Quedan ${faltan} series sin marcar y no se guardarán`}.`),
+    el('button', { className: 'principal ancha', onclick: terminar }, 'Terminar entreno'));
+};
+confirmar($('descartar'), 'Pulsa otra vez para descartar', () => { if (marcha) cerrarEntreno(); });

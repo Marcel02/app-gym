@@ -1,0 +1,46 @@
+import { leer, guardar } from './datos.js';
+import { $, el, plural, abrirPanel, cerrarPanel } from './util.js';
+
+// Copia de seguridad: un archivo con todos tus entrenos, rutinas y ejercicios propios
+const ALMACENES = ['entrenos', 'rutinas', 'propios'];
+let alImportar = async () => {};
+export const cuandoImporte = f => { alImportar = f; };
+
+async function crearArchivo() {
+  const datos = {};
+  for (const a of ALMACENES) datos[a] = await leer(a);
+  const d = new Date(), dia = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  return new File([JSON.stringify({ app: 'app-gym', version: 1, fecha: d.toISOString(), ...datos })], `app-gym-copia-${dia}.json`, { type: 'application/json' });
+}
+async function importar(archivo) {
+  const c = JSON.parse(await archivo.text());
+  const vale = c?.app === 'app-gym' && ALMACENES.every(a => Array.isArray(c[a]) && c[a].every(x => x && ['string', 'number'].includes(typeof x.id)));
+  if (!vale) throw new Error('formato');
+  for (const a of ALMACENES) for (const x of c[a]) await guardar(a, x); // suma a lo que hay; si coincide, manda la copia
+  await alImportar();
+  return c.entrenos.length;
+}
+
+$('copia').onclick = async () => {
+  const aviso = el('p', { role: 'status' });
+  const archivo = await crearArchivo(); // preparado antes del toque: iOS solo deja compartir justo al pulsar
+  const elegir = el('input', { type: 'file', id: 'copia-archivo', accept: '.json,application/json', hidden: true, onchange: async () => {
+    if (!elegir.files[0]) return;
+    try { aviso.textContent = `Copia recuperada: ${plural(await importar(elegir.files[0]), 'entreno', 'entrenos')}.`; }
+    catch { aviso.textContent = 'Ese archivo no es una copia de esta app.'; }
+    elegir.value = '';
+  } });
+  abrirPanel(el('h2', {}, 'Copia de seguridad'),
+    el('p', {}, 'Tus entrenos solo están en este dispositivo. Guarda una copia de vez en cuando en Archivos o iCloud.'),
+    el('button', { className: 'principal ancha', onclick: async () => {
+      if (navigator.canShare?.({ files: [archivo] }) && matchMedia('(pointer: coarse)').matches) {
+        try { await navigator.share({ files: [archivo] }); aviso.textContent = 'Copia guardada.'; } catch (e) { if (e.name !== 'AbortError') aviso.textContent = 'No se ha podido guardar la copia.'; }
+        return;
+      }
+      const u = URL.createObjectURL(archivo);
+      el('a', { href: u, download: archivo.name }).click();
+      setTimeout(() => URL.revokeObjectURL(u), 5000);
+      aviso.textContent = 'Copia descargada.';
+    } }, 'Guardar copia'),
+    el('button', { className: 'suave', onclick: () => elegir.click() }, 'Recuperar una copia'), elegir, aviso);
+};
