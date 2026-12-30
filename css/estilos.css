@@ -172,6 +172,21 @@ textarea::placeholder{color:var(--gris);opacity:1}
 .opciones b{flex:none;max-width:56%}
 .opciones small{flex:1;color:var(--gris);text-align:right}
 
+/* ===== Compartir ===== */
+.pareja{display:flex;align-items:center;gap:8px;margin-top:16px}
+.rutina .pareja .principal{flex:1;margin:0}
+.pareja .mini{width:56px;height:56px;border-radius:28px}
+#pegar-rutina{display:block;margin:-8px auto 16px}
+.opcion{display:flex;align-items:center;justify-content:space-between;width:100%;height:56px;margin-top:16px;text-align:left}
+.estado-copia{min-height:24px;margin-top:8px;text-align:center}
+.previa{display:block;height:min(52vh,480px);aspect-ratio:9/16;margin:8px auto 0;border-radius:24px;background:var(--suave);object-fit:cover}
+.principal:disabled{opacity:.4}
+.ayuda{border-top:1px solid var(--raya);border-bottom:1px solid var(--raya)}
+.ayuda summary{height:48px;line-height:48px;cursor:pointer}
+.ayuda ol{margin:0 0 16px;padding-left:24px;display:grid;gap:8px}
+.sesion>.ancho{margin:16px 0}
+#panel .faltan+.ancho,.faltan+.ancho{margin:16px 0 0}
+
 /* ===== Ventanas ===== */
 #panel,.capa{border:var(--borde);color:var(--tinta);background:var(--vidrio-alto);-webkit-backdrop-filter:blur(34px) saturate(1.3);backdrop-filter:blur(34px) saturate(1.3);box-shadow:var(--sombra);overflow:hidden auto;overscroll-behavior:contain;scrollbar-width:none}
 #panel::-webkit-scrollbar,.capa::-webkit-scrollbar{display:none}

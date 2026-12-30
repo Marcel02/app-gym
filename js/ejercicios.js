@@ -2,8 +2,8 @@ import { CATALOGO } from '../datos/catalogo.js';
 import { leer, guardar, borrar } from './datos.js';
 import { el, icono, ICONOS, simple, plural, nuevoId, confirmar, abrirPanel, cerrarPanel } from './util.js';
 
-const MUSCULOS = ['Pecho', 'Espalda', 'Hombro', 'Bíceps', 'Tríceps', 'Cuádriceps', 'Femoral', 'Glúteo', 'Gemelo', 'Abdomen', 'Lumbar', 'Trapecio', 'Antebrazo', 'Aductor', 'Abductor', 'Cardio'];
-const MATERIALES = ['Barra', 'Barra Z', 'Mancuernas', 'Polea', 'Máquina', 'Multipower', 'Peso corporal', 'Kettlebell', 'Gomas', 'Otro'];
+export const MUSCULOS = ['Pecho', 'Espalda', 'Hombro', 'Bíceps', 'Tríceps', 'Cuádriceps', 'Femoral', 'Glúteo', 'Gemelo', 'Abdomen', 'Lumbar', 'Trapecio', 'Antebrazo', 'Aductor', 'Abductor', 'Cardio'];
+export const MATERIALES = ['Barra', 'Barra Z', 'Mancuernas', 'Polea', 'Máquina', 'Multipower', 'Peso corporal', 'Kettlebell', 'Gomas', 'Otro'];
 
 let propios = [];
 const listas = []; // catálogos en pantalla que hay que repintar si cambian los ejercicios

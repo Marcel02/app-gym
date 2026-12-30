@@ -94,9 +94,18 @@ async function crear() {
   }
   new ResizeObserver(pedir).observe(lienzo);
   lienzo.addEventListener('webglcontextlost', () => { unico = null; lienzo.dispatchEvent(new Event('perdido')); });
+  // Foto suelta para las imágenes de compartir: dibuja, copia y deja todo como estaba
+  let puestos = null;
+  function foto(colores, giro, w, h) {
+    const antes = [lienzo.width, lienzo.height, yaw, alto, elegido], c = Object.assign(document.createElement('canvas'), { width: w, height: h });
+    lienzo.width = w * 2; lienzo.height = h * 2; yaw = giro; alto = 0; elegido = 0; g.uniform3fv(uC, colores.flatMap(rgb));
+    dibujar(false); const k = c.getContext('2d'); k.imageSmoothingQuality = 'high'; k.drawImage(lienzo, 0, 0, w, h);
+    [lienzo.width, lienzo.height, yaw, alto, elegido] = antes; if (puestos) g.uniform3fv(uC, puestos); pedir();
+    return c;
+  }
   return {
-    lienzo, girarA,
-    actualizar(colores, k, tocar, cambiaVista) { g.uniform3fv(uC, colores.flatMap(rgb)); elegido = Math.max(0, ZONAS.indexOf(k)); alTocar = tocar; vista = cambiaVista; pedir(); },
+    lienzo, girarA, foto,
+    actualizar(colores, k, tocar, cambiaVista) { puestos = colores.flatMap(rgb); g.uniform3fv(uC, puestos); elegido = Math.max(0, ZONAS.indexOf(k)); alTocar = tocar; vista = cambiaVista; pedir(); },
     elegir(k) { elegido = Math.max(0, ZONAS.indexOf(k)); pedir(); },
   };
 }

@@ -23,7 +23,12 @@ const s = (t, a) => { const e = document.createElementNS(NS, t); for (const k in
 
 const hace = t => { const n = new Date(), d = new Date(t), dias = Math.round((new Date(n.getFullYear(), n.getMonth(), n.getDate()) - new Date(d.getFullYear(), d.getMonth(), d.getDate())) / 864e5); return dias === 0 ? 'hoy' : dias === 1 ? 'ayer' : `hace ${dias} días`; };
 
-export function mapaMuscular(entrenos, repintar) {
+// Colores del cuerpo: de un entreno suelto (según el músculo más trabajado) o de la semana (según tus metas)
+const pintar = nivelDe => ZONAS.map(k => k ? ESCALAS[escala][nivelDe(k)] : '#e9e9e9');
+export function coloresEntreno(e) { const m = contarSeries([e]), max = Math.max(1, ...[...m.values()].map(c => c.total)); return pintar(k => Math.ceil((m.get(k)?.total || 0) / max * 4)); }
+export function coloresSemana(l) { const m = contarSeries(l), metas = leerMetas(); return pintar(k => nivel(m.get(k)?.total || 0, metas[k])); }
+
+export function mapaMuscular(entrenos, repintar, alCompartir) {
   const m = contarSeries(entrenos.filter(e => e.id >= Date.now() - 7 * 864e5)), siempre = contarSeries(entrenos), metas = leerMetas(), total = k => m.get(k)?.total || 0, lectura = el('p', { className: 'lectura', role: 'status' }), caja = el('div', { className: 'mapa' });
   ESCALAS[escala].forEach((c, i) => caja.style.setProperty(`--n${i}`, c));
   let en3d = null;
@@ -69,6 +74,7 @@ export function mapaMuscular(entrenos, repintar) {
     el('p', {}, 'Series de los últimos 7 días'), lectura, caja, vistas,
     el('div', { className: 'leyenda' }, ...TRAMOS.map((t, i) => { const c = el('i', {}); c.style.background = ESCALAS[escala][i]; return el('span', {}, c, t); })),
     el('p', { className: 'faltan' }, faltan.length ? `Sin entrenar: ${faltan.join(', ').toLowerCase()}` : 'Has tocado todos los músculos grandes'),
+    orden.length > 0 && el('button', { className: 'crear ancho', onclick: () => alCompartir(entrenos) }, icono(ICONOS.compartir), 'Compartir mi semana'),
   ];
 }
 function editarMetas(repintar) {

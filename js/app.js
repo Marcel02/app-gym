@@ -10,6 +10,8 @@ import { pintarProgreso } from './progreso.js';
 import { vigilarVersion } from './version.js';
 import { bonito } from './regla.js';
 import './escena.js';
+import { cuandoReciba, mirarEnlace } from './compartir.js';
+import { compartirEntreno } from './imagen.js';
 
 let entrenos = [];
 let anyo = new Date().getFullYear();
@@ -145,7 +147,7 @@ $('pestanas').onclick = ev => {
 montarCatalogo($('catalogo'), { alTocar: abrirFicha });
 
 // ---------- Entreno ----------
-configurarEntreno({ historial: () => entrenos, alGuardar: () => refrescar() });
+configurarEntreno({ historial: () => entrenos, alGuardar: () => refrescar(), alCompartir: compartirEntreno });
 cuandoEmpiece(empezar);
 $('empezar').onclick = () => {
   if (!rutinas.length) { empezar(null, $('empezar')); return; }
@@ -164,7 +166,9 @@ await refrescar().catch(() => { $('cuenta-semana').textContent = 'No se pueden l
 try { await cargarPropios(); await cargarRutinas(); await cargarMedidas(); pintarProgreso(); pintarInicio(); } catch { pintarRutinas(); }
 cuandoImporte(async () => { await cargarPropios(); await cargarRutinas(); await cargarMedidas(); await refrescar(); });
 navigator.storage?.persist?.().catch(() => {}); // pide al móvil que no borre los datos
+cuandoReciba(cargarRutinas);
 reanudar(); // si se cerró la app con un entreno a medias
 vigilarVersion();
+mirarEnlace(); // si se ha abierto con una rutina en el enlace
 // Al volver a la app otro día, actualiza "hoy"
 document.addEventListener('visibilitychange', () => { if (!document.hidden) { pintarInicio(); pintarCalendario(); } });

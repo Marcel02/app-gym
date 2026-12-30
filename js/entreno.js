@@ -7,8 +7,8 @@ import { circulo, confeti } from './animaciones.js';
 
 const TIPOS = { N: 'Normal', C: 'Calentamiento', S: 'Superserie', D: 'Dropset', F: 'Fallo' };
 const DESCANSO = 90;
-let marcha = null, reloj, historial = () => [], alGuardar = async () => {};
-export const configurarEntreno = o => { historial = o.historial; alGuardar = o.alGuardar; };
+let marcha = null, reloj, historial = () => [], alGuardar = async () => {}, alCompartir = () => {};
+export const configurarEntreno = o => { historial = o.historial; alGuardar = o.alGuardar; alCompartir = o.alCompartir; };
 
 // ---------- Utilidades ----------
 export const clave = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -70,6 +70,7 @@ export function tarjeta(e, alBorrar, records = [], alCorregir) {
     el('div', { className: 'cifras' }, dato(corto(e.segundos), 'duración'), dato(String(todas.length), todas.length === 1 ? 'serie' : 'series'),
       dato(`${Math.round(kilos).toLocaleString('es-ES', { useGrouping: 'always' })} kg`, 'en total')),
     ...hechos.map(x => resumenEjercicio(x, records.includes(x.id))),
+    todas.length > 0 && el('button', { className: 'crear ancho', onclick: () => alCompartir(e) }, icono(ICONOS.compartir), 'Compartir'),
     (alCorregir || alBorrar) && el('div', { className: 'acciones' },
       alCorregir && el('button', { onclick: ev => alCorregir(ev.currentTarget) }, 'Corregir'),
       alBorrar && confirmar(el('button', {}, 'Borrar'), '¿Seguro? Borrar', alBorrar)));
@@ -374,6 +375,16 @@ async function cerrarEntreno() {
   await circulo($('entreno'), x || innerWidth / 2, y || innerHeight / 2, false);
 }
 const tope = (id, lista) => Math.max(0, ...lista.flatMap(e => (e.ejercicios || []).filter(x => x.id === id).flatMap(seriesDe)).filter(s => s.tipo !== 'C').map(s => s.peso || 0));
+// Ejercicios en los que ese día superaste tu mejor peso hasta entonces
+export function recordsDe(e) {
+  const antes = historial().filter(h => h.id < e.id);
+  return [...new Set((e.ejercicios || []).map(x => x.id))].filter(id => { const t = tope(id, antes); return t > 0 && tope(id, [e]) > t; });
+}
+// Mejor serie en una línea: «82,5 kg × 8»
+export function mejorDe(x) {
+  const ej = buscarEjercicio(x.id), l = seriesDe(x), b = l.filter(s => s.tipo !== 'C'), c = campos(ej).find(c => c.clave).k, v = s => [s.peso || 0, s[c] || 0];
+  return resumir((b.length ? b : l).reduce((m, s) => { const [p, q] = v(s), [a, d] = v(m); return p > a || (p === a && q > d) ? s : m; }), ej).replace(' reps', x.series.some(s => s.peso > 0) ? '' : ' reps');
+}
 async function terminar() {
   if (!marcha) return;
   if (marcha.edita) { guardarEdicion(); return; }

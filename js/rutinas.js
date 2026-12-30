@@ -1,5 +1,6 @@
 import { leer, guardar, borrar } from './datos.js';
 import { $, el, icono, ICONOS, plural, nuevoId, confirmar } from './util.js';
+import { compartirRutina } from './compartir.js';
 import { buscarEjercicio, montarCatalogo, abrirFicha, foto } from './ejercicios.js';
 
 export let rutinas = [];
@@ -20,7 +21,8 @@ export function pintarRutinas() {
       el('h2', {}, r.nombre), el('p', {}, musculosDe(r)),
       el('span', { className: 'fotos' }, ...r.ejercicios.slice(0, 4).map(x => foto(buscarEjercicio(x.id))),
         r.ejercicios.length > 4 && el('small', {}, `+${r.ejercicios.length - 4}`))),
-    el('button', { className: 'principal', onclick: ev => alEmpezar(r, ev.currentTarget) }, 'Empezar'))) :
+    el('div', { className: 'pareja' }, el('button', { className: 'principal', onclick: ev => alEmpezar(r, ev.currentTarget) }, 'Empezar'),
+      el('button', { className: 'mini', onclick: () => compartirRutina(r), 'aria-label': `Compartir ${r.nombre}` }, icono(ICONOS.compartir))))) :
     [el('div', { className: 'vacio' }, el('h2', {}, 'Crea tu primera rutina'), el('p', {}, 'Ponle el nombre que quieras y elige los ejercicios y las series.'))]));
 }
 

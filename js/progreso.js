@@ -2,6 +2,7 @@ import { $, el, plural } from './util.js';
 import { buscarEjercicio } from './ejercicios.js';
 import { bonito } from './regla.js';
 import { mapaMuscular } from './mapa.js';
+import { compartirSemana } from './imagen.js';
 import { contarSeries } from './musculos.js';
 import { linea, columnas, filas, fechaCorta } from './graficas.js';
 
@@ -98,7 +99,7 @@ export function pintarProgreso(lista = entrenos) {
     return r && { id, ...r };
   }).filter(Boolean);
 
-  $('progreso-datos').replaceChildren(el('section', { className: 'tarjeta' }, ...mapaMuscular(entrenos, () => pintarProgreso())), chips,
+  $('progreso-datos').replaceChildren(el('section', { className: 'tarjeta' }, ...mapaMuscular(entrenos, () => pintarProgreso(), compartirSemana).filter(Boolean)), chips,
     el('section', { className: 'tarjeta totales' }, dato('Entrenos', l => l.length), dato('Horas', l => l.reduce((t, e) => t + e.segundos, 0) / 3600, v => bonito(Math.round(v * 10) / 10)), dato('Series', l => l.flatMap(todas).length), dato('Kilos movidos', l => kilos(l.flatMap(todas))),
       antes.length > 0 && el('p', {}, `A la derecha, la diferencia con ${{ 30: 'el mes anterior', 91: 'los 3 meses anteriores', 182: 'los 6 meses anteriores', 365: 'el año anterior' }[dias]}.`)),
     bloque(...porTiempo(aqui, entrenos[0].id)),
