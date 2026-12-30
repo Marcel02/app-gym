@@ -61,6 +61,7 @@ export function ultimoRecord(lista) { // el récord de peso más reciente
 }
 
 // ---------- Resumen de un entreno guardado ----------
+export const textoSerie = (s, id) => resumir(s, buscarEjercicio(id)).replace(' reps', s.peso > 0 ? '' : ' reps');
 export function tarjeta(e, alBorrar, records = [], alCorregir, ajeno) {
   const hechos = (e.ejercicios || []).filter(x => seriesDe(x).length), todas = hechos.flatMap(seriesDe), kilos = kilosDe(e);
   const dato = (v, t) => el('div', {}, el('b', {}, v), el('small', {}, t));
@@ -69,14 +70,14 @@ export function tarjeta(e, alBorrar, records = [], alCorregir, ajeno) {
     el('b', { className: 'sesion-nombre' }, e.nombre || nombreSegunHora(new Date(e.id))),
     el('div', { className: 'cifras' }, dato(corto(e.segundos), 'duración'), dato(String(todas.length), todas.length === 1 ? 'serie' : 'series'),
       dato(`${Math.round(kilos).toLocaleString('es-ES', { useGrouping: 'always' })} kg`, 'en total')),
-    ...hechos.map(x => resumenEjercicio(x, records.includes(x.id))),
+    ...hechos.map(x => resumenEjercicio(x, records.includes(x.id), ajeno)),
     todas.length > 0 && !ajeno && el('button', { className: 'crear ancho', onclick: () => alCompartir(e) }, icono(ICONOS.compartir), 'Compartir'),
     (alCorregir || alBorrar) && el('div', { className: 'acciones' },
       alCorregir && el('button', { onclick: ev => alCorregir(ev.currentTarget) }, 'Corregir'),
       alBorrar && confirmar(el('button', {}, 'Borrar'), '¿Seguro? Borrar', alBorrar)));
 }
 // Una fila por ejercicio con su mejor serie; al tocarla se ven todas, con una barra según el peso
-function resumenEjercicio(x, record) {
+function resumenEjercicio(x, record, ajeno) {
   const e = buscarEjercicio(x.id), lista = seriesDe(x), buenas = lista.filter(s => s.tipo !== 'C'), [c1, c2] = campos(e), clave = campos(e).find(c => c.clave);
   const k = lista.some(s => s.peso > 0) ? 'peso' : clave.k, tope = Math.max(...lista.map(s => s[k] || 0)) || 1;
   const mejor = (buenas.length ? buenas : lista).reduce((m, s) => (s[k] || 0) > (m[k] || 0) || ((s[k] || 0) === (m[k] || 0) && (s[clave.k] || 0) > (m[clave.k] || 0)) ? s : m);
@@ -90,7 +91,7 @@ function resumenEjercicio(x, record) {
       if (s.tipo === 'N') n++;
       const palo = el('i', { className: s.tipo === 'C' ? 'floja' : '' }); palo.style.width = `${(s[k] || 0) / tope * 100}%`;
       return el('div', { className: 'hecha-serie' }, el('i', { className: 'tipo-' + s.tipo }, s.tipo === 'N' ? String(n) : s.tipo), el('div', {}, palo), el('b', {}, `${bonito(s[k] || 0)} ${u}`), el('span', {}, resto(s)));
-    }));
+    }), !ajeno && e ? el('button', { className: 'suave', onclick: () => abrirFicha(e) }, 'Ver mi progreso') : '');
 }
 
 // ---------- Pantalla del entreno ----------

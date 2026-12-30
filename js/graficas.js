@@ -51,6 +51,15 @@ export function linea(puntos, unidad, nombre) {
   return caja;
 }
 
+// Línea en miniatura para las listas: solo la forma, sin ejes
+export function lineaMini(valores) {
+  const W = 72, H = 32, min = Math.min(...valores), max = Math.max(...valores), x = i => 4 + i / Math.max(1, valores.length - 1) * (W - 8), y = v => max === min ? H / 2 : H - 5 - (v - min) / (max - min) * (H - 10);
+  const g = s('svg', { viewBox: `0 0 ${W} ${H}`, class: 'mini-linea', 'aria-hidden': 'true' });
+  if (valores.length > 1) g.append(s('path', { d: valores.map((v, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)} ${y(v).toFixed(1)}`).join('') }));
+  g.append(s('circle', { cx: valores.length > 1 ? x(valores.length - 1) : W / 2, cy: y(valores.at(-1)), r: 3.5 }));
+  return g;
+}
+
 // Columnas. datos: [{ etiqueta, v, texto }]; texto es lo que se lee al tocar cada una
 export function columnas(datos) {
   const lectura = el('p', { className: 'lectura' }), max = Math.max(1, ...datos.map(d => d.v)), salto = Math.ceil(datos.length / 5);

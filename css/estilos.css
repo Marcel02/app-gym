@@ -173,6 +173,18 @@ textarea::placeholder{color:var(--gris);opacity:1}
 .opciones b{flex:none;max-width:56%}
 .opciones small{flex:1;color:var(--gris);text-align:right}
 
+/* ===== Progreso por ejercicio ===== */
+.lineas{margin-top:8px}
+.fila-ejercicio{display:flex;align-items:center;gap:16px;width:100%;height:88px;text-align:left;border-top:1px solid var(--raya)}
+.mini-linea{width:72px;height:32px;stroke:var(--tinta);stroke-width:2}
+.mini-linea circle{fill:var(--tinta);stroke:none}
+.fila-ejercicio .mejor{min-width:64px}
+.progreso-ficha{margin-top:16px;padding-top:16px;border-top:1px solid var(--raya)}
+.progreso-ficha .historial{margin:16px 0}
+.vez{display:grid;grid-template-columns:72px 1fr;gap:8px;padding:12px 0;border-top:1px solid var(--raya)}
+.vez b{font-weight:500}.vez span{white-space:normal}
+.hecho-ej .suave{display:block;margin-bottom:8px}
+
 /* ===== Compartir ===== */
 .pareja{display:flex;align-items:center;gap:8px;margin-top:16px}
 .rutina .pareja .principal{flex:1;margin:0}

@@ -62,11 +62,14 @@ export function foto(e, animada) {
 }
 
 // ---------- Ficha ----------
+let progresoDe = () => [];
+export const cuandoAbraFicha = f => { progresoDe = f; }; // la gráfica la pone progreso.js
 export function abrirFicha(e) {
   const dato = (t, v) => el('div', {}, el('dt', {}, t), el('dd', {}, v));
   abrirPanel(
     foto(e, true),
     el('h2', {}, e.nombre),
+    ...progresoDe(e.id),
     el('dl', { className: 'datos' }, dato('Músculo principal', e.musculo), dato('Material', e.material),
       e.otros.length > 0 && dato('También trabaja', e.otros.join(', '))),
     notaDe(e.id) ? cajaNota(e.id, () => editarNota(e.id, () => abrirFicha(e))) : el('button', { className: 'crear ancho', onclick: () => editarNota(e.id, () => abrirFicha(e)) }, icono(ICONOS.nota), 'Añadir nota'),
