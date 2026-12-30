@@ -30,7 +30,7 @@ export async function enlaceEntreno(e, de) {
   if (propios.length) o.p = propios.map(x => [x.id, x.nombre, x.musculo, x.material]);
   let b = new TextEncoder().encode(JSON.stringify(o)), t = 'j';
   if (self.CompressionStream) try { b = await pasar(b, new CompressionStream('deflate-raw'), 1e6); t = 'z'; } catch {}
-  return `${location.origin}${location.pathname.replace(/index\.html$/, '')}#e=${t}${aBase(b)}`;
+  return `${location.origin}${location.pathname.replace(/index\.html$/, '')}ver.html#e=${t}${aBase(b)}`;
 }
 // Todo lo que llega se comprueba campo a campo antes de usarlo
 const cadena = (v, max) => typeof v === 'string' && v.trim() ? v.trim().slice(0, max) : '';
@@ -107,6 +107,8 @@ function abrir(r, texto) {
   if (!$('recibido').open) $('recibido').showModal();
   $('recibido').scrollTop = 0;
 }
+// Mientras se ve, el enlace sigue en la dirección: si la página se recarga, vuelve a salir
+$('recibido').addEventListener('close', () => { if (/^#e=/.test(location.hash)) history.replaceState(null, '', location.pathname + location.search); });
 // Devuelve true si el texto llevaba un entreno
 export async function abrirEntreno(texto) {
   if (!/#e=/.test(texto)) return false;

@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Entreno compartido</title>
+<meta property="og:title" content="App Gym">
+<meta property="og:description" content="Ábrelo para verlo entero: ejercicios, series y músculos trabajados.">
+<meta property="og:image" content="https://marcel02.github.io/app-gym/img/compartir.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<style>html{height:100%;background:#d9d9d9}body{height:100%;margin:0;display:grid;place-content:center;gap:16px;padding:24px;text-align:center;color:#111;font:500 17px/24px system-ui,sans-serif}a{color:inherit}</style>
+</head>
+<body>
+<p id="texto">Abriendo…</p>
+<script>
+// Puerta de entrada de los enlaces compartidos.
+// Si este navegador guarda una versión antigua de la app, no sabría abrirlos: aquí se quita antes de entrar.
+// Solo se borran archivos de la app; los entrenos y rutinas no se tocan.
+(async () => {
+  const destino = './' + location.hash;
+  const limite = new Promise(r => setTimeout(r, 8000));
+  const limpiar = async () => {
+    if (!('serviceWorker' in navigator) || !self.caches) return;
+    const guardadas = (await caches.keys()).filter(k => k.startsWith('app-gym-'));
+    if (!guardadas.length) return;
+    const sw = await (await fetch('sw.js', { cache: 'no-store' })).text(), actual = sw.match(/VERSION = '([^']+)'/)?.[1];
+    if (!actual || (guardadas.length === 1 && guardadas[0] === actual)) return;
+    const r = await navigator.serviceWorker.getRegistration();
+    await r?.unregister();
+    await Promise.all(guardadas.map(k => caches.delete(k)));
+    // el navegador tiene además su propia memoria: vuelve a pedir el código de la app
+    const codigo = ['./', ...[...sw.matchAll(/'([^']+\.(?:js|css|html))'/g)].map(m => m[1])];
+    await Promise.all(codigo.map(a => fetch(a, { cache: 'reload' })));
+  };
+  try { await Promise.race([limpiar(), limite]); } catch {} // sin internet se entra con lo que haya
+  location.replace(destino);
+})();
+</script>
+<noscript>Activa JavaScript en el navegador para ver el entreno.</noscript>
+</body>
+</html>

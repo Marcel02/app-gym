@@ -12,7 +12,7 @@ export function enlaceDe(r, conNotas) {
   const propios = [...new Set(r.ejercicios.map(x => x.id))].map(buscarEjercicio).filter(e => e?.propio);
   const o = { n: r.nombre, e: r.ejercicios.map(x => conNotas && notaDe(x.id) ? [x.id, x.series, notaDe(x.id)] : [x.id, x.series]) };
   if (propios.length) o.p = propios.map(e => [e.id, e.nombre, e.musculo, e.material]);
-  return `${location.origin}${location.pathname.replace(/index\.html$/, '')}#r=${aTexto(o)}`;
+  return `${location.origin}${location.pathname.replace(/index\.html$/, '')}ver.html#r=${aTexto(o)}`;
 }
 
 // Lo que llega de fuera se comprueba entero antes de usarlo
@@ -97,8 +97,9 @@ export async function pegarEnlace() {
 export function mirarEnlace() {
   if (!/^#[re]=/.test(location.hash)) return;
   const t = location.href;
+  if (t.includes('#e=')) { abrirEntreno(t); return; }
   history.replaceState(null, '', location.pathname + location.search);
-  if (t.includes('#e=')) abrirEntreno(t); else verRecibida(t);
+  verRecibida(t);
 }
 addEventListener('hashchange', mirarEnlace);
 $('pegar-rutina').onclick = $('pegar-entreno').onclick = pegarEnlace;

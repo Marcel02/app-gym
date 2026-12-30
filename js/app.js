@@ -162,14 +162,14 @@ async function refrescar() {
   pintarInicio(); pintarCalendario(); pintarProgreso(entrenos);
 }
 marcarMenu(); pintarInicio(); pintarCalendario();
+cuandoReciba(cargarRutinas); cuandoCambienRutinas(cargarRutinas); cuandoLlegueEntreno(abrirEntreno);
+mirarEnlace(); // si se ha abierto con un enlace: lo primero, sin esperar a la base de datos
 await refrescar().catch(() => { $('cuenta-semana').textContent = 'No se pueden leer tus entrenos'; });
 try { await cargarPropios(); await cargarRutinas(); await cargarMedidas(); pintarProgreso(); pintarInicio(); } catch { pintarRutinas(); }
 cuandoImporte(async () => { await cargarPropios(); await cargarRutinas(); await cargarMedidas(); await cargarAmigos(); await refrescar(); });
 navigator.storage?.persist?.().catch(() => {}); // pide al móvil que no borre los datos
-cuandoReciba(cargarRutinas); cuandoCambienRutinas(cargarRutinas); cuandoLlegueEntreno(abrirEntreno);
 await cargarAmigos().catch(() => {});
 reanudar(); // si se cerró la app con un entreno a medias
 vigilarVersion();
-mirarEnlace(); // si se ha abierto con una rutina en el enlace
 // Al volver a la app otro día, actualiza "hoy"
 document.addEventListener('visibilitychange', () => { if (!document.hidden) { pintarInicio(); pintarCalendario(); } });
