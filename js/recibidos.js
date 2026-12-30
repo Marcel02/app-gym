@@ -13,7 +13,7 @@ import { imagenesEntreno } from './imagen.js';
 // Cada ejercicio se nombra con un código corto que sale de su identificador, para que el enlace no sea eterno.
 const codigo = id => { let h = 2166136261; for (const c of id) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return (h >>> 0).toString(36); };
 const POR_CODIGO = new Map(CATALOGO.map(e => [codigo(e.id), e.id]));
-const CAMPOS = [['peso', 2000], ['reps', 1000], ['min', 1440], ['km', 1000], ['seg', 86400]];
+const CAMPOS = [['peso', 2000], ['reps', 1000], ['min', 1440], ['km', 1000], ['seg', 86400], ['rpe', 10]];
 const instalada = navigator.standalone || matchMedia('(display-mode: standalone)').matches, tactil = matchMedia('(pointer: coarse)').matches;
 
 const aBase = b => { let s = ''; for (const x of b) s += String.fromCharCode(x); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); };

@@ -42,3 +42,23 @@ export function contarSeries(entrenos) {
   }
   return m;
 }
+
+// ---------- Fatiga ----------
+// Estimación, no una medida: cada serie cansa según lo que trabaja ese músculo y lo cerca que quedó del fallo.
+// Con pocas series se recupera en un día; con unas 4, en dos; con muchas o al fallo, en tres.
+const FUERZA = s => s.tipo === 'F' || s.rpe >= 10 ? 1.4 : s.rpe >= 9 ? 1.2 : s.rpe && s.rpe <= 6 ? .6 : s.rpe && s.rpe <= 7 ? .8 : 1;
+export function fatiga(entrenos, ahora = Date.now()) {
+  const golpes = new Map(), H = 36e5;
+  for (const e of entrenos) {
+    const fin = e.id + (e.segundos || 0) * 1000;
+    if (fin < ahora - 96 * H || e.id > ahora) continue;
+    const carga = new Map();
+    for (const x of e.ejercicios || []) {
+      const ej = buscarEjercicio(x.id), c = (Array.isArray(x.series) ? x.series : []).filter(s => s.tipo !== 'C').reduce((t, s) => t + FUERZA(s), 0);
+      if (ej && ej.musculo !== 'Cardio' && c) for (const [k, v] of reparto(ej)) carga.set(k, (carga.get(k) || 0) + c * v);
+    }
+    for (const [k, c] of carga) golpes.set(k, [...(golpes.get(k) || []), { fin, inicial: Math.min(1, .25 + c / 9), horas: Math.min(72, Math.max(24, 24 + 6 * c)) }]);
+  }
+  const en = (l, t) => Math.min(1, l.reduce((s, g) => s + g.inicial * Math.max(0, 1 - (t - g.fin) / H / g.horas), 0));
+  return new Map([...golpes].map(([k, l]) => { let h = 0; while (h < 96 && en(l, ahora + h * H) > .1) h++; return [k, { cansado: en(l, ahora), horas: h }]; }));
+}

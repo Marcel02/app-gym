@@ -1,6 +1,7 @@
 import { CUERPO } from '../datos/cuerpo.js';
 import { el, icono, ICONOS, abrirPanel, cerrarPanel } from './util.js';
-import { contarSeries, leerMetas, guardarMetas, GRANDES, MUSCULOS_META } from './musculos.js';
+import { contarSeries, fatiga, leerMetas, guardarMetas, GRANDES, MUSCULOS_META } from './musculos.js';
+import { verEstudios } from './ciencia.js';
 import { bonito } from './regla.js';
 import { cuerpo3d, ZONAS } from './cuerpo3d.js';
 
@@ -17,6 +18,12 @@ const TRAMOS = ['Nada', 'Poco', 'A medias', 'Casi', 'Meta'];
 const nivel = (n, meta) => n <= 0 ? 0 : n >= meta ? 4 : n < meta / 3 ? 1 : n < meta * 2 / 3 ? 2 : 3;
 let escala = 'Fuego'; try { if (ESCALAS[localStorage.getItem('escala')]) escala = localStorage.getItem('escala'); } catch {}
 
+// Segunda vista: cómo de cansado está cada músculo ahora
+let vista = 'semana';
+const CANSANCIO = ['Fresco', 'Casi listo', 'A medias', 'Cansado', 'Agotado'];
+const grado = c => c <= .1 ? 0 : c <= .35 ? 1 : c <= .6 ? 2 : c <= .8 ? 3 : 4;
+const falta = h => h < 2 ? 'en 1 hora' : h < 36 ? `en unas ${h} horas` : `en unos ${Math.round(h / 24)} días`;
+
 let cortes = 0;
 const NS = 'http://www.w3.org/2000/svg';
 const s = (t, a) => { const e = document.createElementNS(NS, t); for (const k in a) e.setAttribute(k, a[k]); return e; };
@@ -30,12 +37,18 @@ export function coloresSemana(l) { const m = contarSeries(l), metas = leerMetas(
 
 export function mapaMuscular(entrenos, repintar, alCompartir) {
   const m = contarSeries(entrenos.filter(e => e.id >= Date.now() - 7 * 864e5)), siempre = contarSeries(entrenos), metas = leerMetas(), total = k => m.get(k)?.total || 0, lectura = el('p', { className: 'lectura', role: 'status' }), caja = el('div', { className: 'mapa' });
+  const cansa = vista === 'fatiga' && fatiga(entrenos), nivelDe = k => cansa ? grado(cansa.get(k)?.cansado || 0) : nivel(total(k), metas[k]);
   ESCALAS[escala].forEach((c, i) => caja.style.setProperty(`--n${i}`, c));
   let en3d = null;
   const elegir = k => {
     en3d?.elegir(k);
     caja.querySelectorAll('[data-m]').forEach(z => z.classList.toggle('elegida', z.dataset.m === k));
     const c = m.get(k), u = siempre.get(k)?.ultima;
+    if (cansa) {
+      const f = cansa.get(k), listo = !f || f.cansado <= .1;
+      lectura.replaceChildren(el('b', {}, k), listo ? 'Recuperado' : `Recuperado al ${Math.round((1 - f.cansado) * 20) * 5} %`, el('small', {}, listo ? u ? `Última vez, ${hace(u)}` : 'Aún sin entrenar' : `Estará fresco ${falta(f.horas)} · ${hace(u)}`));
+      return;
+    }
     lectura.replaceChildren(el('b', {}, k), `${bonito(total(k))} de ${metas[k]} series`,
       el('small', {}, c ? [c.directas && `${bonito(c.directas)} directas`, c.ayuda && `${bonito(c.ayuda)} de ayuda en otros ejercicios`].filter(Boolean).join(' + ') + ` · ${hace(u)}` : u ? `Nada esta semana · ${hace(u)}` : 'Aún sin entrenar'));
   };
@@ -47,7 +60,7 @@ export function mapaMuscular(entrenos, repintar, alCompartir) {
         const c = s('clipPath', { id: `corte${++cortes}` }), [x, y, width, height] = corte;
         c.append(s('rect', { x, y, width, height })); g.append(c); z.setAttribute('clip-path', `url(#corte${cortes})`);
       }
-      if (k) { z.dataset.m = k; z.style.fill = `var(--n${nivel(total(k), metas[k])})`; }
+      if (k) { z.dataset.m = k; z.style.fill = `var(--n${nivelDe(k)})`; }
       g.append(z);
     }
     g.onclick = ev => { // si tocas entre dos zonas, elige la más cercana
@@ -63,18 +76,23 @@ export function mapaMuscular(entrenos, repintar, alCompartir) {
   vistas.hidden = true;
   cuerpo3d().then(c => {
     en3d = c;
-    c.actualizar(ZONAS.map(k => k ? ESCALAS[escala][nivel(total(k), metas[k])] : '#e9e9e9'), caja.querySelector('.elegida')?.dataset.m || '', elegir, frente => [...vistas.children].forEach((b, i) => { b.ariaPressed = String(frente === !i); }));
+    c.actualizar(ZONAS.map(k => k ? ESCALAS[escala][nivelDe(k)] : '#e9e9e9'), caja.querySelector('.elegida')?.dataset.m || '', elegir, frente => [...vistas.children].forEach((b, i) => { b.ariaPressed = String(frente === !i); }));
     c.lienzo.addEventListener('perdido', repintar, { once: true });
     caja.replaceChildren(c.lienzo); caja.classList.add('tres'); vistas.hidden = false;
   }).catch(() => {});
   const orden = [...m].sort((a, b) => b[1].total - a[1].total), faltan = GRANDES.filter(k => !m.get(k));
-  if (orden.length) elegir(orden[0][0]); else lectura.textContent = 'Nada entrenado en los últimos 7 días.';
+  const cansados = cansa ? [...cansa].filter(([, f]) => f.cansado > .1).sort((a, b) => b[1].cansado - a[1].cansado) : [], frescos = cansa ? GRANDES.filter(k => !cansados.some(([c]) => c === k)) : [];
+  if (cansa) { if (cansados.length) elegir(cansados[0][0]); else lectura.textContent = 'Todo recuperado. Puedes entrenar lo que quieras.'; }
+  else if (orden.length) elegir(orden[0][0]); else lectura.textContent = 'Nada entrenado en los últimos 7 días.';
   return [
-    el('div', { className: 'fila' }, el('h2', {}, 'Músculos'), el('div', { className: 'fila' }, el('button', { className: 'suave', onclick: () => editarMetas(repintar) }, 'Metas'), el('button', { className: 'suave', onclick: () => elegirEscala(repintar) }, 'Colores'))),
-    el('p', {}, 'Series de los últimos 7 días'), lectura, caja, vistas,
-    el('div', { className: 'leyenda' }, ...TRAMOS.map((t, i) => { const c = el('i', {}); c.style.background = ESCALAS[escala][i]; return el('span', {}, c, t); })),
-    el('p', { className: 'faltan' }, faltan.length ? `Sin entrenar: ${faltan.join(', ').toLowerCase()}` : 'Has tocado todos los músculos grandes'),
-    orden.length > 0 && el('button', { className: 'crear ancho', onclick: () => alCompartir(entrenos) }, icono(ICONOS.compartir), 'Compartir mi semana'),
+    el('div', { className: 'fila' }, el('h2', {}, 'Músculos'), el('div', { className: 'fila' }, !cansa && el('button', { className: 'suave', onclick: () => editarMetas(repintar) }, 'Metas'), el('button', { className: 'suave', onclick: () => elegirEscala(repintar) }, 'Colores'))),
+    el('div', { className: 'chips' }, ...[['semana', 'Series de la semana'], ['fatiga', 'Fatiga ahora']].map(([v, t]) => el('button', { ariaPressed: String(v === vista), onclick: () => { vista = v; repintar(); } }, t))),
+    lectura, caja, vistas,
+    el('div', { className: 'leyenda' }, ...(cansa ? CANSANCIO : TRAMOS).map((t, i) => { const c = el('i', {}); c.style.background = ESCALAS[escala][i]; return el('span', {}, c, t); })),
+    cansa && el('p', { className: 'faltan' }, frescos.length ? `Listos para entrenar: ${frescos.join(', ').toLowerCase()}` : 'Hoy no queda ningún músculo grande fresco'),
+    cansa && el('button', { className: 'suave', onclick: () => verEstudios(['descanso', 'tarda', 'casi'], 'Es una estimación, no una medida de tu cuerpo. Cuenta las series, el RPE y las horas que han pasado. Cada persona se recupera a su ritmo: si te encuentras bien, manda lo que notes.') }, '¿Cómo se calcula?'),
+    !cansa && el('p', { className: 'faltan' }, faltan.length ? `Sin entrenar: ${faltan.join(', ').toLowerCase()}` : 'Has tocado todos los músculos grandes'),
+    !cansa && orden.length > 0 && el('button', { className: 'crear ancho', onclick: () => alCompartir(entrenos) }, icono(ICONOS.compartir), 'Compartir mi semana'),
   ];
 }
 function editarMetas(repintar) {

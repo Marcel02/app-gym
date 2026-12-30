@@ -89,7 +89,8 @@ async function crear() {
     const c = lienzo.getBoundingClientRect(), d = lienzo.width / c.width, R = Math.round(12 * d), x = Math.round((ev.clientX - c.x) * d), y = Math.round(lienzo.height - (ev.clientY - c.y) * d), n = 2 * R + 1, px = new Uint8Array(n * n * 4);
     dibujar(true); g.readPixels(x - R, y - R, n, n, g.RGBA, g.UNSIGNED_BYTE, px); dibujar(false);
     let mejor = 0, dist = 1e9;
-    for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const o = (j * n + i) * 4, q = (i - R) ** 2 + (j - R) ** 2; if (px[o + 3] === 255 && ZONAS[px[o]] && q < dist && q <= R * R) { dist = q; mejor = px[o]; } }
+    // en los bordes el suavizado mezcla dos números y saldría un músculo que no es: solo valen los puntos iguales a sus vecinos
+    for (let j = 1; j < n - 1; j++) for (let i = 1; i < n - 1; i++) { const o = (j * n + i) * 4, q = (i - R) ** 2 + (j - R) ** 2, z = px[o]; if (px[o + 3] === 255 && ZONAS[z] && [o - 4, o + 4, o - n * 4, o + n * 4].every(v => px[v] === z && px[v + 3] === 255) && q < dist && q <= R * R) { dist = q; mejor = px[o]; } }
     return mejor;
   }
   new ResizeObserver(pedir).observe(lienzo);

@@ -2,7 +2,8 @@ import { leer, borrar } from './datos.js';
 import { $, el, plural, icono, ICONOS, abrirPanel, cerrarPanel } from './util.js';
 import { montarCatalogo, abrirFicha, cargarPropios } from './ejercicios.js';
 import { rutinas, cargarRutinas, pintarRutinas, cuandoEmpiece, musculosDe } from './rutinas.js';
-import { configurarEntreno, empezar, reanudar, tarjeta, clave, kilosDe, ultimoRecord, corregirEntreno, apuntarPasado } from './entreno.js';
+import { cuandoHayaPrograma, configurarEntreno, empezar, reanudar, tarjeta, clave, kilosDe, ultimoRecord, corregirEntreno, apuntarPasado } from './entreno.js';
+import { configurarProgramas, programaActivo, faseDe } from './programas.js';
 import { deslizar } from './animaciones.js';
 import { cuandoImporte, cuandoCopie, diasSinCopia } from './copia.js';
 import { cargarMedidas } from './cuerpo.js';
@@ -61,7 +62,8 @@ function pintarInicio() {
 
   // Te toca la rutina que llevas más tiempo sin hacer
   const ultimaVez = r => entrenos.findLast(e => e.rutina === r.id)?.id || 0;
-  siguiente = [...rutinas].sort((a, b) => ultimaVez(a) - ultimaVez(b))[0] || null;
+  const programa = programaActivo(rutinas);
+  siguiente = [...(programa && !programa.acabado ? programa.rutinas : rutinas)].sort((a, b) => ultimaVez(a) - ultimaVez(b))[0] || null;
   poner('dato-toca', siguiente?.nombre || 'Crear una rutina');
   poner('dato-ultimo', entrenos.length ? hace(entrenos.at(-1).id) : 'Ninguno todavía');
   poner('dato-kilos', `${Math.round(semana.reduce((t, e) => t + kilosDe(e), 0)).toLocaleString('es-ES', { useGrouping: 'always' })} kg`);
@@ -147,6 +149,8 @@ $('pestanas').onclick = ev => {
 montarCatalogo($('catalogo'), { alTocar: abrirFicha });
 
 // ---------- Entreno ----------
+configurarProgramas({ historial: () => entrenos, alCambiar: async () => { await cargarRutinas(); pintarInicio(); } });
+cuandoHayaPrograma(faseDe);
 configurarEntreno({ historial: () => entrenos, alGuardar: () => refrescar(), alCompartir: compartirEntreno });
 cuandoEmpiece(empezar);
 $('empezar').onclick = () => {
@@ -159,7 +163,7 @@ $('empezar').onclick = () => {
 // ---------- Arranque ----------
 async function refrescar() {
   entrenos = (await leer('entrenos')).sort((a, b) => a.id - b.id);
-  pintarInicio(); pintarCalendario(); pintarProgreso(entrenos);
+  pintarInicio(); pintarCalendario(); pintarProgreso(entrenos); pintarRutinas();
 }
 marcarMenu(); pintarInicio(); pintarCalendario();
 cuandoReciba(cargarRutinas); cuandoCambienRutinas(cargarRutinas); cuandoLlegueEntreno(abrirEntreno);

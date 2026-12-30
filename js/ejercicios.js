@@ -18,13 +18,7 @@ const prestados = new Map();
 export const prestar = l => { for (const e of l || []) prestados.set(e.id, e); };
 export const esMio = id => CATALOGO.some(e => e.id === id) || propios.some(e => e.id === id);
 export const buscarEjercicio = id => CATALOGO.find(e => e.id === id) || propios.find(e => e.id === id) || prestados.get(id);
-const todos = () => [...propios.filter(e => !e.borrado).sort((a, b) => a.nombre.localeCompare(b.nombre, 'es')), ...CATALOGO];
-
-// Ejercicios parecidos: mismo músculo, y primero los que se mueven igual, los que ya haces y los de otro material
-export function alternativas(e, hechos) {
-  const palabra = t => simple(t).split(' ')[0], puntos = o => (palabra(o.nombre) === palabra(e.nombre) ? 3 : 0) + o.otros.filter(m => e.otros.includes(m)).length + (hechos.has(o.id) ? 2 : 0) + (o.material !== e.material ? 1 : 0);
-  return todos().filter(o => o.musculo === e.musculo && o.id !== e.id).map(o => [o, puntos(o)]).sort((a, b) => b[1] - a[1]).slice(0, 12).map(([o]) => o);
-}
+export const todos = () => [...propios.filter(e => !e.borrado).sort((a, b) => a.nombre.localeCompare(b.nombre, 'es')), ...CATALOGO];
 
 // ---------- Notas ----------
 // Una por ejercicio: se ve siempre que lo haces, en cualquier rutina

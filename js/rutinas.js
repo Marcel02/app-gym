@@ -1,6 +1,7 @@
 import { leer, guardar, borrar } from './datos.js';
 import { $, el, icono, ICONOS, plural, nuevoId, confirmar } from './util.js';
 import { compartirRutina } from './compartir.js';
+import { tarjetaPrograma, elegirPrograma } from './programas.js';
 import { buscarEjercicio, montarCatalogo, abrirFicha, foto } from './ejercicios.js';
 
 export let rutinas = [];
@@ -16,7 +17,8 @@ export async function cargarRutinas() {
   pintarRutinas();
 }
 export function pintarRutinas() {
-  $('lista-rutinas').replaceChildren(...(rutinas.length ? rutinas.map(r => el('article', { className: 'rutina' },
+  const orden = [...rutinas].sort((a, b) => !!b.programa - !!a.programa), programa = tarjetaPrograma(rutinas);
+  $('lista-rutinas').replaceChildren(...(programa ? [programa] : []), ...(orden.length ? orden.map(r => el('article', { className: 'rutina' },
     el('button', { className: 'abrir', onclick: () => editar(r), 'aria-label': `Editar ${r.nombre}` },
       el('h2', {}, r.nombre), el('p', {}, musculosDe(r)),
       el('span', { className: 'fotos' }, ...r.ejercicios.slice(0, 4).map(x => foto(buscarEjercicio(x.id))),
@@ -55,7 +57,7 @@ function pintarEditor() {
     const n = el('b', {}, plural(x.series, 'serie', 'series'));
     const poner = d => { x.series = Math.min(20, Math.max(1, x.series + d)); n.textContent = plural(x.series, 'serie', 'series'); };
     return el('div', { className: 'linea' },
-      el('button', { className: 'ejercicio', onclick: () => e && abrirFicha(e) }, foto(e), el('span', { className: 'textos' }, el('b', {}, nombre), el('small', {}, e?.musculo || ''))),
+      el('button', { className: 'ejercicio', onclick: () => e && abrirFicha(e) }, foto(e), el('span', { className: 'textos' }, el('b', {}, nombre), el('small', {}, [e?.musculo, x.max && `${x.min} a ${x.max} reps`].filter(Boolean).join(' · ')))),
       el('div', { className: 'fila' },
         el('div', { className: 'series' }, b('menos', 'Quitar una serie', () => poner(-1)), n, b('mas', 'Añadir una serie', () => poner(1))),
         el('div', { className: 'series' }, b('subir', 'Subir', () => mover(i, i - 1), i === 0), b('bajar', 'Bajar', () => mover(i, i + 1), i === l.length - 1),
@@ -100,5 +102,6 @@ $('editor-anadir').onclick = () => elegirEjercicios(ids => {
   pintarEditor();
 });
 
+$('ver-programas').onclick = elegirPrograma;
 $('nueva-rutina').onclick = () => editar(null);
 export const cuandoEmpiece = f => { alEmpezar = f; };
