@@ -63,13 +63,18 @@
       <i></i>
       <button role="tab" id="tab-rutinas" aria-controls="vista-rutinas" aria-selected="true">Rutinas</button>
       <button role="tab" id="tab-catalogo" aria-controls="vista-catalogo" aria-selected="false">Catálogo</button>
+      <button role="tab" id="tab-amigos" aria-controls="vista-amigos" aria-selected="false">Amigos</button>
     </div>
     <div id="vista-rutinas" role="tabpanel" aria-labelledby="tab-rutinas">
       <button id="nueva-rutina" class="crear ancho"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Nueva rutina</button>
-      <button id="pegar-rutina" class="suave">Pegar una rutina que te han enviado</button>
+      <button id="pegar-rutina" class="suave">Abrir un enlace recibido</button>
       <div id="lista-rutinas"></div>
     </div>
     <div id="vista-catalogo" role="tabpanel" aria-labelledby="tab-catalogo" hidden><div id="catalogo"></div></div>
+    <div id="vista-amigos" role="tabpanel" aria-labelledby="tab-amigos" hidden>
+      <button id="pegar-entreno" class="crear ancho">Abrir enlace</button>
+      <div id="lista-amigos"></div>
+    </div>
     </div>
   </section>
 
@@ -144,6 +149,9 @@
   <button id="editor-borrar" class="suave">Borrar rutina</button>
   <div class="pie"><p id="editor-error" class="error" role="alert"></p><button id="editor-guardar" class="principal">Guardar rutina</button></div>
 </dialog>
+
+<!-- ENTRENO DE UN AMIGO -->
+<dialog id="recibido" class="capa" aria-label="Entreno compartido"></dialog>
 
 <!-- SELECTOR DE EJERCICIOS -->
 <dialog id="selector" class="capa" aria-labelledby="selector-titulo">

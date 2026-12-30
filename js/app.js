@@ -10,8 +10,8 @@ import { pintarProgreso } from './progreso.js';
 import { vigilarVersion } from './version.js';
 import { bonito } from './regla.js';
 import './escena.js';
-import { cuandoReciba, mirarEnlace } from './compartir.js';
-import { compartirEntreno } from './imagen.js';
+import { cuandoReciba, cuandoLlegueEntreno, mirarEnlace } from './compartir.js';
+import { compartirEntreno, abrirEntreno, cargarAmigos, cuandoCambienRutinas } from './recibidos.js';
 
 let entrenos = [];
 let anyo = new Date().getFullYear();
@@ -164,9 +164,10 @@ async function refrescar() {
 marcarMenu(); pintarInicio(); pintarCalendario();
 await refrescar().catch(() => { $('cuenta-semana').textContent = 'No se pueden leer tus entrenos'; });
 try { await cargarPropios(); await cargarRutinas(); await cargarMedidas(); pintarProgreso(); pintarInicio(); } catch { pintarRutinas(); }
-cuandoImporte(async () => { await cargarPropios(); await cargarRutinas(); await cargarMedidas(); await refrescar(); });
+cuandoImporte(async () => { await cargarPropios(); await cargarRutinas(); await cargarMedidas(); await cargarAmigos(); await refrescar(); });
 navigator.storage?.persist?.().catch(() => {}); // pide al móvil que no borre los datos
-cuandoReciba(cargarRutinas);
+cuandoReciba(cargarRutinas); cuandoCambienRutinas(cargarRutinas); cuandoLlegueEntreno(abrirEntreno);
+await cargarAmigos().catch(() => {});
 reanudar(); // si se cerró la app con un entreno a medias
 vigilarVersion();
 mirarEnlace(); // si se ha abierto con una rutina en el enlace

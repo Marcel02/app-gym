@@ -123,9 +123,10 @@ label{display:grid;gap:8px;color:var(--gris);font:var(--t-nota)}
 .rejilla .hecho{background:var(--tinta);color:#fff;font-weight:600}
 
 /* ===== Ejercicios ===== */
-.pestanas{position:relative;display:grid;grid-template-columns:1fr 1fr;height:56px;padding:4px;border-radius:28px;background:var(--suave);margin-bottom:16px}
-.pestanas i{position:absolute;inset:4px auto 4px 4px;width:calc(50% - 4px);border-radius:24px;background:var(--tinta);transition:transform .4s var(--curva)}
+.pestanas{position:relative;display:grid;grid-template-columns:repeat(3,1fr);height:56px;padding:4px;border-radius:28px;background:var(--suave);margin-bottom:16px}
+.pestanas i{position:absolute;inset:4px auto 4px 4px;width:calc((100% - 8px)/3);border-radius:24px;background:var(--tinta);transition:transform .4s var(--curva)}
 .pestanas:has(#tab-catalogo[aria-selected=true]) i{transform:translateX(100%)}
+.pestanas:has(#tab-amigos[aria-selected=true]) i{transform:translateX(200%)}
 .pestanas button{position:relative;color:var(--gris)}
 .pestanas [aria-selected=true]{color:#fff}
 .filtros{display:grid;grid-template-columns:1.25fr 1fr;gap:8px}
@@ -187,6 +188,12 @@ textarea::placeholder{color:var(--gris);opacity:1}
 .sesion>.ancho{margin:16px 0}
 #panel .faltan+.ancho,.faltan+.ancho{margin:16px 0 0}
 
+.amigo{display:flex;align-items:center;gap:16px;width:100%;height:88px;text-align:left;border-top:1px solid var(--raya)}
+.dos-cuerpos{display:grid;grid-template-columns:1fr 1fr;aspect-ratio:9/7;max-width:400px;margin:8px auto 0}
+.dos-cuerpos canvas{width:100%}
+#recibido .mini{margin-left:auto}
+#recibido .suave{margin:8px 0}
+
 /* ===== Ventanas ===== */
 #panel,.capa{border:var(--borde);color:var(--tinta);background:var(--vidrio-alto);-webkit-backdrop-filter:blur(34px) saturate(1.3);backdrop-filter:blur(34px) saturate(1.3);box-shadow:var(--sombra);overflow:hidden auto;overscroll-behavior:contain;scrollbar-width:none}
 #panel::-webkit-scrollbar,.capa::-webkit-scrollbar{display:none}
@@ -208,7 +215,7 @@ body:has(#panel[open]) :is(#menu,.pantalla>.hoja,#entreno>.hoja,#descanso){visib
 .series{display:flex;align-items:center;gap:8px}
 .linea .series{gap:4px}
 .series b{min-width:72px;text-align:center;font-weight:500}
-.pie{position:sticky;bottom:0;margin:auto -16px 0;padding:16px;background:linear-gradient(transparent,rgb(236 236 236/.9) 24px)}
+.pie{position:sticky;bottom:0;margin:auto -16px 0;padding:16px;background:linear-gradient(transparent,rgb(236 236 236/.97) 24px)}
 .pie .principal{width:100%}
 .pie .error{margin-bottom:8px;padding:8px 16px;border-radius:16px;background:#fff}
 #selector-catalogo{margin:16px 0}

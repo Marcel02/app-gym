@@ -9,7 +9,7 @@ import { compartir } from './compartir.js';
 
 // ---------- Imagen vertical para historias (1080 × 1920) ----------
 const W = 1080, H = 1920, M = 72, TINTA = '#111', GRIS = '#363636';
-const F = { num: '500 240px Inter', titulo: '600 64px Inter', texto: '400 46px Inter', fuerte: '600 46px Inter', nota: '400 36px Inter' };
+const F = { num: '500 240px Inter', titulo: '600 64px Inter', texto: '400 46px Inter', fuerte: '600 46px Inter', nota: '400 36px Inter', fila: '400 40px Inter', dato: '600 40px Inter' };
 const cargar = src => new Promise((bien, mal) => { const i = new Image(); i.onload = () => bien(i); i.onerror = mal; i.src = src; });
 const miles = n => Math.round(n).toLocaleString('es-ES', { useGrouping: 'always' });
 const lienzo = (w, h) => Object.assign(document.createElement('canvas'), { width: w, height: h });
@@ -47,17 +47,17 @@ const firma = b => b.texto('App Gym', W / 2, H - 120, F.fuerte, b.sobre, 'center
 async function imagenEntreno(e) {
   const b = await base(), k = kilosDe(e), hechos = e.ejercicios.filter(x => Array.isArray(x.series) && x.series.length), series = hechos.reduce((t, x) => t + x.series.length, 0), records = recordsDe(e);
   if (k > 0) cabecera(b, miles(k), 'kg', e.nombre, fecha(e.id)); else cabecera(b, String(series), series === 1 ? 'serie' : 'series', e.nombre, fecha(e.id));
-  const ver = hechos.slice(0, hechos.length > 5 ? 4 : 5), resto = hechos.length - ver.length, alto = 208 + (ver.length + (resto ? 1 : 0)) * 104 + 24, y = 1690 - alto;
+  const ver = hechos.slice(0, hechos.length > 9 ? 8 : 9), resto = hechos.length - ver.length, FILA = hechos.length > 6 ? 84 : 104, B = FILA / 2 + 16, alto = 208 + (ver.length + (resto ? 1 : 0)) * FILA + 24, y = 1690 - alto;
   b.vidrio(y, alto);
   const datos = [[e.segundos ? tiempo(e.segundos) : '–', 'duración'], [String(series), series === 1 ? 'serie' : 'series'], [String(records.length), records.length === 1 ? 'récord' : 'récords']];
   datos.forEach(([v, t], i) => { const x = M + [0, 440, 720][i]; b.texto(v, x, y + 104, F.titulo, TINTA); b.texto(t, x, y + 156, F.nota, GRIS); });
   ver.forEach((x, i) => {
-    const yy = y + 208 + i * 104, m = mejorDe(x);
+    const yy = y + 208 + i * FILA, m = mejorDe(x);
     b.g.fillStyle = 'rgba(0,0,0,.14)'; b.g.fillRect(M, yy, W - 2 * M, 2);
-    const w = b.texto(m, W - M, yy + 68, F.fuerte, TINTA, 'right');
-    b.texto(`${buscarEjercicio(x.id)?.nombre || 'Ejercicio'}`, M, yy + 68, F.texto, TINTA, 'left', W - 2 * M - w - 32);
+    const w = b.texto(m, W - M, yy + B, F.dato, TINTA, 'right');
+    b.texto((buscarEjercicio(x.id)?.nombre || 'Ejercicio').replace(/ \(.*\)$/, ''), M, yy + B, F.fila, TINTA, 'left', W - 2 * M - w - 32);
   });
-  if (resto) { const yy = y + 208 + ver.length * 104; b.g.fillStyle = 'rgba(0,0,0,.14)'; b.g.fillRect(M, yy, W - 2 * M, 2); b.texto(`y ${plural(resto, 'ejercicio más', 'ejercicios más')}`, M, yy + 68, F.texto, GRIS); }
+  if (resto) { const yy = y + 208 + ver.length * FILA; b.g.fillStyle = 'rgba(0,0,0,.14)'; b.g.fillRect(M, yy, W - 2 * M, 2); b.texto(`y ${plural(resto, 'ejercicio más', 'ejercicios más')}`, M, yy + B, F.texto, GRIS); }
   firma(b); return b.c;
 }
 async function imagenMusculos(entrenos, colores, titulo, sub) {
@@ -89,9 +89,9 @@ async function mostrar(opciones, nombre) {
     } catch { if (esta === vez) aviso.textContent = 'Este móvil no ha podido crear la imagen.'; }
   };
   const chips = el('div', { className: 'chips' }, ...opciones.map(([t], i) => el('button', { onclick: () => elegir(i) }, t)));
-  abrirPanel(el('h2', {}, 'Compartir'), opciones.length > 1 && chips, vista, aviso, enviar);
+  abrirPanel(el('h2', {}, 'Imagen para historias'), opciones.length > 1 && chips, vista, aviso, enviar);
   elegir(0);
 }
 const dia = t => { const d = new Date(t); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
-export const compartirEntreno = e => mostrar([['Entreno', () => imagenEntreno(e)], ['Músculos', () => imagenMusculos([e], coloresEntreno(e), e.nombre, fecha(e.id))]], `entreno-${dia(e.id)}`);
+export const imagenesEntreno = e => mostrar([['Entreno', () => imagenEntreno(e)], ['Músculos', () => imagenMusculos([e], coloresEntreno(e), e.nombre, fecha(e.id))]], `entreno-${dia(e.id)}`);
 export const compartirSemana = entrenos => { const l = entrenos.filter(e => e.id >= Date.now() - 7 * 864e5); return mostrar([['Semana', () => imagenMusculos(l, coloresSemana(l), plural(l.length, 'entreno', 'entrenos'), 'En los últimos 7 días')]], `semana-${dia(Date.now())}`); };

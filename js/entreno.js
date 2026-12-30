@@ -33,7 +33,7 @@ const seriesDe = x => Array.isArray(x.series) ? x.series : []; // los primeros e
 const vacia = s => ['peso', 'reps', 'min', 'km', 'seg'].every(k => s[k] == null);
 const resumir = (s, e) => {
   const c = campos(e).filter(c => s[c.k] != null && !(c.k === 'peso' && !s.peso));
-  return c.map(c => `${bonito(s[c.k])} ${c.u}`).join(' × ');
+  return c.map(c => `${bonito(s[c.k])} ${c.u}`).join(s.min || s.km ? ' · ' : ' × ');
 };
 
 // La misma serie del último entreno en que hiciste ese ejercicio
@@ -61,7 +61,7 @@ export function ultimoRecord(lista) { // el récord de peso más reciente
 }
 
 // ---------- Resumen de un entreno guardado ----------
-export function tarjeta(e, alBorrar, records = [], alCorregir) {
+export function tarjeta(e, alBorrar, records = [], alCorregir, ajeno) {
   const hechos = (e.ejercicios || []).filter(x => seriesDe(x).length), todas = hechos.flatMap(seriesDe), kilos = kilosDe(e);
   const dato = (v, t) => el('div', {}, el('b', {}, v), el('small', {}, t));
   const corto = s => s < 3600 ? `${Math.round(s / 60)} min` : `${Math.floor(s / 3600)} h${s % 3600 >= 60 ? ` ${Math.floor(s % 3600 / 60)}` : ''}`;
@@ -70,7 +70,7 @@ export function tarjeta(e, alBorrar, records = [], alCorregir) {
     el('div', { className: 'cifras' }, dato(corto(e.segundos), 'duración'), dato(String(todas.length), todas.length === 1 ? 'serie' : 'series'),
       dato(`${Math.round(kilos).toLocaleString('es-ES', { useGrouping: 'always' })} kg`, 'en total')),
     ...hechos.map(x => resumenEjercicio(x, records.includes(x.id))),
-    todas.length > 0 && el('button', { className: 'crear ancho', onclick: () => alCompartir(e) }, icono(ICONOS.compartir), 'Compartir'),
+    todas.length > 0 && !ajeno && el('button', { className: 'crear ancho', onclick: () => alCompartir(e) }, icono(ICONOS.compartir), 'Compartir'),
     (alCorregir || alBorrar) && el('div', { className: 'acciones' },
       alCorregir && el('button', { onclick: ev => alCorregir(ev.currentTarget) }, 'Corregir'),
       alBorrar && confirmar(el('button', {}, 'Borrar'), '¿Seguro? Borrar', alBorrar)));

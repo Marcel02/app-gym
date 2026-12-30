@@ -1,6 +1,6 @@
 import { guardar } from './datos.js';
 import { $, el, icono, ICONOS, plural, nuevoId, abrirPanel, cerrarPanel } from './util.js';
-import { buscarEjercicio, cargarPropios, foto, notaDe, MUSCULOS, MATERIALES } from './ejercicios.js';
+import { buscarEjercicio, esMio, cargarPropios, foto, notaDe, MUSCULOS, MATERIALES } from './ejercicios.js';
 
 // ---------- Compartir rutinas ----------
 // La rutina entera viaja dentro del enlace, detrás de la almohadilla: no pasa por ningún servidor.
@@ -61,7 +61,7 @@ const instalada = navigator.standalone || matchMedia('(display-mode: standalone)
 
 async function guardarRecibida(r, aviso) {
   try {
-    for (const p of r.propios) if (!buscarEjercicio(p.id)) await guardar('propios', p);
+    for (const p of r.propios) if (!esMio(p.id)) await guardar('propios', p);
     for (const x of r.ejercicios) if (x.nota && !notaDe(x.id)) await guardar('notas', { id: x.id, texto: x.nota }); // tus notas mandan
     await guardar('rutinas', { id: nuevoId(), creada: Date.now(), nombre: r.nombre, ejercicios: r.ejercicios.map(({ id, series }) => ({ id, series })) });
     await cargarPropios(); await alRecibir();
@@ -75,26 +75,30 @@ export function verRecibida(texto) {
   const anadir = clase => el('button', { className: clase, onclick: () => guardarRecibida(r, aviso) }, movil ? 'Añadir aquí, en el navegador' : 'Añadir a mis rutinas');
   // En el móvil el enlace se abre en el navegador, que no comparte datos con la app del icono: se copia y se pega allí
   const copiar = el('button', { className: 'principal ancha', onclick: async () => {
-    try { await navigator.clipboard.writeText(texto); aviso.textContent = 'Copiada. Abre App Gym desde el icono y ve a Ejercicios, Pegar rutina.'; } catch { aviso.textContent = 'No se ha podido copiar.'; }
+    try { await navigator.clipboard.writeText(texto); aviso.textContent = 'Copiada. Abre App Gym desde el icono y ve a Ejercicios y pulsa Abrir un enlace recibido.'; } catch { aviso.textContent = 'No se ha podido copiar.'; }
   } }, 'Copiar rutina');
   abrirPanel(el('p', {}, 'Te han enviado una rutina'), el('h2', {}, r.nombre), lista(r, r.ver),
     ...(movil ? [el('p', {}, 'Cópiala y pégala en la app de tu pantalla de inicio, en Ejercicios.'), copiar, aviso,
       el('details', { className: 'ayuda' }, el('summary', {}, 'Aún no tengo la app'), el('ol', {}, ...['En iPhone, abre este enlace en Safari.', 'Pulsa Compartir y Añadir a pantalla de inicio.', 'Vuelve aquí, copia la rutina y pégala en la app.'].map(t => el('li', {}, t)))),
       anadir('suave')] : [anadir('principal ancha'), aviso]));
 }
-export async function pegarRutina() {
+// Los enlaces de entrenos los abre recibidos.js
+let abrirEntreno = async () => false;
+export const cuandoLlegueEntreno = f => { abrirEntreno = f; };
+export async function pegarEnlace() {
   let t = '';
   try { t = await navigator.clipboard.readText(); } catch {}
+  if (await abrirEntreno(t)) return;
   if (leerEnlace(t)) { verRecibida(t); return; }
-  const c = el('textarea', { id: 'rutina-pegada', rows: 4, placeholder: 'Pega aquí el enlace', 'aria-label': 'Enlace de la rutina' }), error = el('p', { className: 'error', role: 'alert' });
-  abrirPanel(el('h2', {}, 'Pegar rutina'), el('p', {}, 'Copia el enlace que te han enviado y pégalo aquí.'),
-    el('form', { className: 'campos', onsubmit: ev => { ev.preventDefault(); if (leerEnlace(c.value)) verRecibida(c.value); else error.textContent = 'Eso no es una rutina de App Gym.'; } }, c, error, el('button', { className: 'principal' }, 'Ver rutina')));
+  const c = el('textarea', { id: 'rutina-pegada', rows: 4, placeholder: 'Pega aquí el enlace', 'aria-label': 'Enlace recibido' }), error = el('p', { className: 'error', role: 'alert' });
+  abrirPanel(el('h2', {}, 'Abrir enlace'), el('p', {}, 'Copia el enlace que te han enviado y pégalo aquí.'),
+    el('form', { className: 'campos', onsubmit: async ev => { ev.preventDefault(); if (await abrirEntreno(c.value)) return; if (leerEnlace(c.value)) verRecibida(c.value); else error.textContent = 'Eso no es un enlace de App Gym.'; } }, c, error, el('button', { className: 'principal' }, 'Abrir')));
 }
 export function mirarEnlace() {
-  if (!location.hash.startsWith('#r=')) return;
+  if (!/^#[re]=/.test(location.hash)) return;
   const t = location.href;
   history.replaceState(null, '', location.pathname + location.search);
-  verRecibida(t);
+  if (t.includes('#e=')) abrirEntreno(t); else verRecibida(t);
 }
 addEventListener('hashchange', mirarEnlace);
-$('pegar-rutina').onclick = pegarRutina;
+$('pegar-rutina').onclick = $('pegar-entreno').onclick = pegarEnlace;

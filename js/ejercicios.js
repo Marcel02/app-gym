@@ -13,7 +13,11 @@ export async function cargarPropios() {
   notas = new Map((await leer('notas')).map(n => [n.id, n.texto]));
   listas.forEach(repintar => repintar());
 }
-export const buscarEjercicio = id => CATALOGO.find(e => e.id === id) || propios.find(e => e.id === id);
+// Ejercicios inventados por un amigo: sirven para ver su entreno sin meterse en tu catálogo
+const prestados = new Map();
+export const prestar = l => { for (const e of l || []) prestados.set(e.id, e); };
+export const esMio = id => CATALOGO.some(e => e.id === id) || propios.some(e => e.id === id);
+export const buscarEjercicio = id => CATALOGO.find(e => e.id === id) || propios.find(e => e.id === id) || prestados.get(id);
 const todos = () => [...propios.filter(e => !e.borrado).sort((a, b) => a.nombre.localeCompare(b.nombre, 'es')), ...CATALOGO];
 
 // Ejercicios parecidos: mismo músculo, y primero los que se mueven igual, los que ya haces y los de otro material
